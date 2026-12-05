@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/app :: plantilla(~{::#css}, ~{::#content}, ~{::#js})}">
+<head>
+    <th:block id="css">
+        <style>h1 { color: teal; }</style>
+    </th:block>
+</head>
+<body>
+    <th:block id="content">
+        <h1>¡El molde app funciona!</h1>
+    </th:block>
+
+    <th:block id="js">
+        <script>console.log('Página de prueba lista');</script>
+    </th:block>
+</body>
+</html>
