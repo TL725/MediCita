@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/medico :: plantilla(~{::#css}, ~{::#content}, ~{::#js})}">
+<head>
+    <th:block id="css">
+        <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    </th:block>
+</head>
+<body>
+
+    <th:block id="content">
+        <header>
+            <div class="titulo">
+                <h1>Mis Pacientes</h1>
+                <p>Pacientes vinculados a tus consultas</p>
+            </div>
+            <div class="derecha">
+                <div class="busqueda">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="buscarPacienteMedico" placeholder="Buscar paciente...">
+                </div>
+            </div>
+        </header>
+
+        <section style="margin-top: 30px; background: #fff; padding: 25px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); min-height: 200px;">
+            <div id="tablaPacientesMedico"></div>
+        </section>
+    </th:block>
+
+    <th:block id="js">
+        <script>
+            (async function () {
+                const token = localStorage.getItem('token');
+                if (!token) {
+                    window.location.href = '/login';
+                    return;
+                }
+
+                const contenedor = document.getElementById('tablaPacientesMedico');
+                let pacientes = [];
+
+                function renderizar(lista) {
+                    if (!Array.isArray(lista) || lista.length === 0) {
+                        contenedor.innerHTML = '';
+                        return;
+                    }
+                    const filas = lista.map(p => `
+                        <tr style="border-bottom: 1px solid #eee;">
+                            <td style="padding: 12px;">${p.nombre ?? p.nombreCompleto ?? '-'}</td>
+                            <td style="padding: 12px;">${p.documento ?? p.numeroDocumento ?? '-'}</td>
+                            <td style="padding: 12px;">${p.telefono ?? p.celular ?? '-'}</td>
+                            <td style="padding: 12px;">${p.correo ?? p.email ?? '-'}</td>
+                        </tr>
+                    `).join('');
+
+                    contenedor.innerHTML = `
+                        <table style="width:100%; border-collapse:collapse; text-align:left;">
+                            <thead>
+                                <tr style="border-bottom:2px solid #eee; background:#f8f9fa;">
+                                    <th style="padding:12px;">Nombre</th>
+                                    <th style="padding:12px;">Documento</th>
+                                    <th style="padding:12px;">Teléfono</th>
+                                    <th style="padding:12px;">Correo</th>
+                                </tr>
+                            </thead>
+                            <tbody>${filas}</tbody>
+                        </table>
+                    `;
+                }
+
+                document.getElementById('buscarPacienteMedico').addEventListener('input', e => {
+                    const q = e.target.value.toLowerCase();
+                    renderizar(pacientes.filter(item => JSON.stringify(item).toLowerCase().includes(q)));
+                });
+
+                try {
+                    const res = await fetch('/api/medico/pacientes', {
+                        headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' }
+                    });
+                    if (res.status === 401 || res.status === 403) {
+                        window.location.href = '/login';
+                        return;
+                    }
+                    if (res.ok) {
+                        const data = await res.json();
+                        pacientes = Array.isArray(data) ? data : [];
+                        renderizar(pacientes);
+                    }
+                } catch (e) {}
+            })();
+        </script>
+    </th:block>
+
+</body>
+</html>

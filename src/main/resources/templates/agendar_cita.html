@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/paciente :: plantilla(~{::#css}, ~{::#content}, ~{::#js})}">
+<head>
+    <th:block id="css">
+        <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+        <link rel="stylesheet" th:href="@{/css/citas.css}">
+    </th:block>
+</head>
+<body>
+
+    <th:block id="content">
+
+        <!-- Encabezado -->
+        <header>
+            <div class="titulo">
+                <h1>Asignar Cita</h1>
+                <p>Completa la información para solicitar tu cita médica</p>
+            </div>
+
+            <div class="derecha">
+                <div class="perfil">
+                    <i class="fa-solid fa-circle-user"></i>
+                    <div>
+                        <h4>Paciente</h4>
+                        <p>Paciente</p>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <section class="formulario-cita">
+
+            <div class="encabezado-cita">
+                <i class="fa-regular fa-calendar"></i>
+                <h2>Información de la Cita</h2>
+                <div class="linea"></div>
+            </div>
+
+            <div id="mensajeCita" style="display:none; margin-bottom: 18px; padding: 12px 16px; border-radius: 8px; font-size: 14px;"></div>
+
+            <form id="formAgendarCita">
+
+                <div class="contenedor-campos">
+
+                    <div class="campo">
+                        <label>Especialista<span>*</span></label>
+                        <div class="input-icono">
+                            <i class="fa-regular fa-user"></i>
+                            <select id="especialista" name="especialista" required>
+                                <option value="" selected disabled>Seleccionar especialista</option>
+                                <option value="Dr. Andrés Ruiz">Dr. Andrés Ruiz</option>
+                                <option value="Dra. Laura Torres">Dra. Laura Torres</option>
+                                <option value="Dr. Carlos López">Dr. Carlos López</option>
+                                <option value="Dra. Camila Pérez">Dra. Camila Pérez</option>
+                                <option value="Dr. Felipe González">Dr. Felipe González</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="campo">
+                        <label>Especialidad<span>*</span></label>
+                        <div class="input-icono">
+                            <i class="fa-solid fa-table-cells-large"></i>
+                            <select id="especialidad" name="especialidad" required>
+                                <option value="" selected disabled>Seleccionar especialidad</option>
+                                <option value="Medicina General">Medicina General</option>
+                                <option value="Pediatría">Pediatría</option>
+                                <option value="Cardiología">Cardiología</option>
+                                <option value="Dermatología">Dermatología</option>
+                                <option value="Neurología">Neurología</option>
+                                <option value="Ginecología">Ginecología</option>
+                                <option value="Oftalmología">Oftalmología</option>
+                                <option value="Ortopedia">Ortopedia</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="campo">
+                        <label>Fecha<span>*</span></label>
+                        <div class="input-icono">
+                            <i class="fa-regular fa-calendar"></i>
+                            <input type="date" id="fecha" name="fecha" required>
+                        </div>
+                    </div>
+
+                    <div class="campo">
+                        <label>Hora<span>*</span></label>
+                        <div class="input-icono">
+                            <i class="fa-regular fa-clock"></i>
+                            <input type="time" id="hora" name="hora" required>
+                        </div>
+                    </div>
+
+                    <div class="campo ancho-completo">
+                        <label>Motivo de la consulta<span>*</span></label>
+                        <textarea
+                            id="motivo"
+                            name="motivo"
+                            placeholder="Escribe el motivo de la consulta..."
+                            maxlength="200"
+                            required></textarea>
+                        <small id="contador">0/200</small>
+                    </div>
+
+                </div>
+
+                <div class="botones">
+                    <button type="button" class="btn-cancelar" id="btnCancelar">
+                        Cancelar
+                    </button>
+
+                    <button type="submit" class="btn-agendar">
+                        Agendar cita
+                    </button>
+                </div>
+
+            </form>
+
+        </section>
+
+    </th:block>
+
+    <th:block id="js">
+        <script>
+            (function () {
+                const token = localStorage.getItem('token');
+                const rol = localStorage.getItem('rol');
+
+                if (!token) {
+                    window.location.href = '/login';
+                    return;
+                }
+                if (rol && rol !== 'PACIENTE') {
+                    window.location.href = '/login';
+                    return;
+                }
+
+                const motivo = document.getElementById('motivo');
+                const contador = document.getElementById('contador');
+                const form = document.getElementById('formAgendarCita');
+                const btnCancelar = document.getElementById('btnCancelar');
+                const msg = document.getElementById('mensajeCita');
+
+                function mostrarMensaje(texto, esError) {
+                    msg.style.display = 'block';
+                    msg.textContent = texto;
+                    msg.style.background = esError ? '#fee2e2' : '#dcfce7';
+                    msg.style.color = esError ? '#991b1b' : '#166534';
+                }
+
+                motivo.addEventListener('input', function () {
+                    contador.textContent = motivo.value.length + '/200';
+                });
+
+                btnCancelar.addEventListener('click', function () {
+                    form.reset();
+                    contador.textContent = '0/200';
+                    msg.style.display = 'none';
+                });
+
+                form.addEventListener('submit', async function (event) {
+                    event.preventDefault();
+
+                    const payload = {
+                        especialista: document.getElementById('especialista').value,
+                        especialidad: document.getElementById('especialidad').value,
+                        fecha: document.getElementById('fecha').value,
+                        hora: document.getElementById('hora').value,
+                        motivo: motivo.value.trim()
+                    };
+
+                    try {
+                        const res = await fetch('/api/paciente/citas', {
+                            method: 'POST',
+                            headers: {
+                                'Authorization': 'Bearer ' + token,
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json'
+                            },
+                            body: JSON.stringify(payload)
+                        });
+
+                        if (res.status === 401 || res.status === 403) {
+                            window.location.href = '/login';
+                            return;
+                        }
+
+                        const data = await res.json().catch(() => ({}));
+                        if (res.ok) {
+                            mostrarMensaje(data.mensaje || 'Cita solicitada correctamente.', false);
+                            form.reset();
+                            contador.textContent = '0/200';
+                        } else {
+                            mostrarMensaje(data.mensaje || 'No se pudo asignar la cita.', true);
+                        }
+                    } catch (e) {
+                        mostrarMensaje('No fue posible conectar con el servidor.', true);
+                    }
+                });
+            })();
+        </script>
+    </th:block>
+
+</body>
+</html>

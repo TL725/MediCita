@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/paciente :: plantilla(~{::#css}, ~{::#content}, ~{::#js})}">
+<head>
+    <th:block id="css">
+        <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    </th:block>
+</head>
+<body>
+    <th:block id="content">
+        <h1>¡El molde paciente funciona!</h1>
+    </th:block>
+
+    <th:block id="js">
+        <script>console.log('Página de prueba lista');</script>
+    </th:block>
+</body>
+</html>
