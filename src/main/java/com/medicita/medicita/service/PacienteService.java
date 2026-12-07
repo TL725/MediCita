@@ -1,0 +1,66 @@
+package com.medicita.medicita.service;
+
+import com.medicita.medicita.dto.PacienteEditarRequest;
+import com.medicita.medicita.dto.PacienteResponse;
+import com.medicita.medicita.entity.Paciente;
+import com.medicita.medicita.entity.Persona;
+import com.medicita.medicita.entity.Usuario;
+import com.medicita.medicita.exception.ConflictoException;
+import com.medicita.medicita.exception.RecursoNoEncontradoException;
+import com.medicita.medicita.repository.PacienteRepository;
+import com.medicita.medicita.repository.PersonaRepository;
+import com.medicita.medicita.repository.UsuarioRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class PacienteService {
+
+    private final PacienteRepository pacienteRepository;
+    private final PersonaRepository personaRepository;
+    private final UsuarioRepository usuarioRepository;
+
+    public PacienteService(PacienteRepository pacienteRepository,
+            PersonaRepository personaRepository,
+            UsuarioRepository usuarioRepository) {
+        this.pacienteRepository = pacienteRepository;
+        this.personaRepository = personaRepository;
+        this.usuarioRepository = usuarioRepository;
+    }
+
+    @Transactional
+    public PacienteResponse editar(Long id, PacienteEditarRequest request) {
+
+        // PASO 1: buscar al paciente (404 si no existe)
+        Paciente paciente = pacienteRepository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Paciente no encontrado"));
+        Persona persona = paciente.getPersona();
+
+        // PASO 2: correo repetido en OTRA persona (409), ignorando la propia fila
+        if (personaRepository.existsByCorreoAndIdNot(request.correo(), persona.getId())) {
+            throw new ConflictoException("El correo ya está registrado");
+        }
+
+        // PASO 3: modificar y guardar la Persona
+        persona.setNombre(request.nombre());
+        persona.setCorreo(request.correo());
+        persona.setCelular(request.celular());
+        personaRepository.save(persona);
+
+        // PASO 4: modificar y guardar el Paciente
+        paciente.setFechaNacimiento(request.fechaNacimiento());
+        paciente.setDireccion(request.direccion());
+        paciente.setGenero(request.genero());
+        paciente = pacienteRepository.save(paciente);
+
+        // PASO 5: buscar el nombre de usuario para la respuesta
+        String nombreUsuario = usuarioRepository.findByPersonaId(persona.getId())
+                .stream()
+                .findFirst()
+                .map(Usuario::getNombreUsuario)
+                .orElse(null);
+
+        return new PacienteResponse(paciente.getId(), persona.getNombre(),
+                persona.getCorreo(), nombreUsuario);
+    }
+}
