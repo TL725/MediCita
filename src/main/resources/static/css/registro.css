@@ -162,3 +162,15 @@ button:hover{
     border-radius: 8px;
     box-sizing: border-box;
 }
+
+.campo-error {
+    color: #dc2626;
+    font-size: 12.5px;
+    margin-top: 4px;
+    display: block;
+    min-height: 16px;
+}
+
+.input-invalido {
+    border-color: #dc2626 !important;
+}

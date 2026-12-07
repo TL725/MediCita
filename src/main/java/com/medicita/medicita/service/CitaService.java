@@ -65,13 +65,14 @@ public class CitaService {
             throw new ConflictoException("Ya tienes una cita a esa hora");
         }
 
-        // 7) Armar y guardar (el estado nace PENDIENTE en la entidad)
+       // 7) Armar y guardar
         Cita cita = new Cita();
         cita.setPaciente(paciente);
         cita.setMedico(medico);
         cita.setFecha(request.getFecha());
         cita.setHora(request.getHora());
-        cita.setMotivo(request.getMotivo());
+        cita.setMotivo(request.getMotivo().trim());
+        cita.setEstado(EstadoCita.PENDIENTE);
         Cita guardada = citaRepository.save(cita);
 
         // 8) Devolver solo lo que el cliente necesita ver

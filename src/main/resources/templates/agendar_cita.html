@@ -5,6 +5,18 @@
     <th:block id="css">
         <link rel="stylesheet" th:href="@{/css/dashboard.css}">
         <link rel="stylesheet" th:href="@{/css/citas.css}">
+        <style>
+            .campo-error {
+                color: #dc2626;
+                font-size: 12.5px;
+                margin-top: 4px;
+                display: block;
+                min-height: 16px;
+            }
+            .input-invalido {
+                border-color: #dc2626 !important;
+            }
+        </style>
     </th:block>
 </head>
 <body>
@@ -39,30 +51,26 @@
 
             <div id="mensajeCita" style="display:none; margin-bottom: 18px; padding: 12px 16px; border-radius: 8px; font-size: 14px;"></div>
 
-            <form id="formAgendarCita">
+            <form id="formAgendarCita" novalidate>
 
                 <div class="contenedor-campos">
 
                     <div class="campo">
-                        <label>Especialista<span>*</span></label>
+                        <label for="idMedico">Médico<span>*</span></label>
                         <div class="input-icono">
                             <i class="fa-regular fa-user"></i>
-                            <select id="especialista" name="especialista" required>
-                                <option value="" selected disabled>Seleccionar especialista</option>
-                                <option value="Dr. Andrés Ruiz">Dr. Andrés Ruiz</option>
-                                <option value="Dra. Laura Torres">Dra. Laura Torres</option>
-                                <option value="Dr. Carlos López">Dr. Carlos López</option>
-                                <option value="Dra. Camila Pérez">Dra. Camila Pérez</option>
-                                <option value="Dr. Felipe González">Dr. Felipe González</option>
+                            <select id="idMedico" name="idMedico">
+                                <option value="" selected disabled>Cargando médicos...</option>
                             </select>
                         </div>
+                        <small class="campo-error" id="err-idMedico"></small>
                     </div>
 
                     <div class="campo">
-                        <label>Especialidad<span>*</span></label>
+                        <label for="especialidad">Especialidad</label>
                         <div class="input-icono">
                             <i class="fa-solid fa-table-cells-large"></i>
-                            <select id="especialidad" name="especialidad" required>
+                            <select id="especialidad" name="especialidad">
                                 <option value="" selected disabled>Seleccionar especialidad</option>
                                 <option value="Medicina General">Medicina General</option>
                                 <option value="Pediatría">Pediatría</option>
@@ -77,30 +85,32 @@
                     </div>
 
                     <div class="campo">
-                        <label>Fecha<span>*</span></label>
+                        <label for="fecha">Fecha<span>*</span></label>
                         <div class="input-icono">
                             <i class="fa-regular fa-calendar"></i>
-                            <input type="date" id="fecha" name="fecha" required>
+                            <input type="date" id="fecha" name="fecha">
                         </div>
+                        <small class="campo-error" id="err-fecha"></small>
                     </div>
 
                     <div class="campo">
-                        <label>Hora<span>*</span></label>
+                        <label for="hora">Hora<span>*</span></label>
                         <div class="input-icono">
                             <i class="fa-regular fa-clock"></i>
-                            <input type="time" id="hora" name="hora" required>
+                            <input type="time" id="hora" name="hora">
                         </div>
+                        <small class="campo-error" id="err-hora"></small>
                     </div>
 
                     <div class="campo ancho-completo">
-                        <label>Motivo de la consulta<span>*</span></label>
+                        <label for="motivo">Motivo de la consulta<span>*</span></label>
                         <textarea
                             id="motivo"
                             name="motivo"
                             placeholder="Escribe el motivo de la consulta..."
-                            maxlength="200"
-                            required></textarea>
-                        <small id="contador">0/200</small>
+                            maxlength="255"></textarea>
+                        <small id="contador">0/255</small>
+                        <small class="campo-error" id="err-motivo"></small>
                     </div>
 
                 </div>
@@ -141,6 +151,20 @@
                 const form = document.getElementById('formAgendarCita');
                 const btnCancelar = document.getElementById('btnCancelar');
                 const msg = document.getElementById('mensajeCita');
+                const inputFecha = document.getElementById('fecha');
+                const selectMedico = document.getElementById('idMedico');
+                const selectEspecialidad = document.getElementById('especialidad');
+                const medicosPorId = new Map();
+
+                function obtenerFechaHoyLocal() {
+                    const hoy = new Date();
+                    const y = hoy.getFullYear();
+                    const m = String(hoy.getMonth() + 1).padStart(2, '0');
+                    const d = String(hoy.getDate()).padStart(2, '0');
+                    return `${y}-${m}-${d}`;
+                }
+
+                inputFecha.min = obtenerFechaHoyLocal();
 
                 function mostrarMensaje(texto, esError) {
                     msg.style.display = 'block';
@@ -149,29 +173,170 @@
                     msg.style.color = esError ? '#991b1b' : '#166534';
                 }
 
+                function limpiarErrores() {
+                    msg.style.display = 'none';
+                    msg.textContent = '';
+                    document.querySelectorAll('.campo-error').forEach(el => {
+                        el.textContent = '';
+                    });
+                    document.querySelectorAll('.input-invalido').forEach(el => {
+                        el.classList.remove('input-invalido');
+                    });
+                }
+
+                function setErrorCampo(campo, mensaje) {
+                    const input = document.getElementById(campo);
+                    const err = document.getElementById('err-' + campo);
+                    if (input) input.classList.add('input-invalido');
+                    if (err) err.textContent = mensaje;
+                }
+
+                function sincronizarEspecialidad(especialidadTexto) {
+                    if (!selectEspecialidad || !especialidadTexto) return;
+                    const normalizada = especialidadTexto.trim().toLowerCase();
+                    for (const opt of selectEspecialidad.options) {
+                        if (opt.value && opt.value.trim().toLowerCase() === normalizada) {
+                            selectEspecialidad.value = opt.value;
+                            return;
+                        }
+                    }
+                }
+
+                async function cargarMedicosDesdeBD() {
+                    selectMedico.innerHTML = '<option value="" selected disabled>Seleccionar médico</option>';
+                    medicosPorId.clear();
+
+                    try {
+                        const res = await fetch('/api/admin/medicos', {
+                            headers: {
+                                'Authorization': 'Bearer ' + token,
+                                'Accept': 'application/json'
+                            }
+                        });
+
+                        if (res.status === 401) {
+                            window.location.href = '/login';
+                            return;
+                        }
+
+                        if (res.status === 403) {
+                            selectMedico.innerHTML = '<option value="" selected disabled>No disponible</option>';
+                            setErrorCampo('idMedico', 'No tienes permiso para consultar los médicos.');
+                            return;
+                        }
+
+                        if (!res.ok) {
+                            setErrorCampo('idMedico', 'No se pudieron cargar los médicos registrados.');
+                            return;
+                        }
+
+                        const medicos = await res.json();
+
+                        if (!Array.isArray(medicos) || medicos.length === 0) {
+                            selectMedico.innerHTML = '<option value="" selected disabled>No hay médicos registrados aún</option>';
+                            setErrorCampo('idMedico', 'Todavía no hay médicos registrados en el sistema.');
+                            return;
+                        }
+
+                        medicos.forEach(medico => {
+                            medicosPorId.set(String(medico.id), medico);
+                            const option = document.createElement('option');
+                            option.value = medico.id;
+                            const nombre = medico.nombre || 'Médico';
+                            const especialidad = medico.especialidad || '';
+                            option.textContent = especialidad ? `${nombre} — ${especialidad}` : nombre;
+                            selectMedico.appendChild(option);
+                        });
+                    } catch (e) {
+                        setErrorCampo('idMedico', 'Error al consultar los médicos desde el servidor.');
+                    }
+                }
+
+                selectMedico.addEventListener('change', function () {
+                    const medico = medicosPorId.get(selectMedico.value);
+                    if (medico && medico.especialidad) {
+                        sincronizarEspecialidad(medico.especialidad);
+                    }
+                });
+
+                function validarCita() {
+                    limpiarErrores();
+                    let valido = true;
+
+                    const idMedico = selectMedico.value.trim();
+                    const fecha = inputFecha.value;
+                    const hora = document.getElementById('hora').value;
+                    const textoMotivo = motivo.value.trim();
+                    const hoy = obtenerFechaHoyLocal();
+
+                    if (!idMedico || Number(idMedico) <= 0) {
+                        setErrorCampo('idMedico', 'Debes elegir un médico.');
+                        valido = false;
+                    }
+
+                    if (!fecha) {
+                        setErrorCampo('fecha', 'La fecha es obligatoria.');
+                        valido = false;
+                    } else if (fecha < hoy) {
+                        setErrorCampo('fecha', 'No puedes agendar citas en fechas pasadas.');
+                        valido = false;
+                    }
+
+                    if (!hora) {
+                        setErrorCampo('hora', 'La hora es obligatoria.');
+                        valido = false;
+                    } else if (fecha === hoy) {
+                        const ahora = new Date();
+                        const [hh, mm] = hora.split(':').map(Number);
+                        const horaCita = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate(), hh, mm, 0);
+                        if (horaCita < ahora) {
+                            setErrorCampo('hora', 'La hora seleccionada ya pasó.');
+                            valido = false;
+                        }
+                    }
+
+                    if (!textoMotivo) {
+                        setErrorCampo('motivo', 'El motivo de la consulta es obligatorio.');
+                        valido = false;
+                    } else if (textoMotivo.length < 5) {
+                        setErrorCampo('motivo', 'El motivo debe tener al menos 5 caracteres.');
+                        valido = false;
+                    } else if (textoMotivo.length > 255) {
+                        setErrorCampo('motivo', 'El motivo no puede superar 255 caracteres.');
+                        valido = false;
+                    }
+
+                    return valido;
+                }
+
                 motivo.addEventListener('input', function () {
-                    contador.textContent = motivo.value.length + '/200';
+                    contador.textContent = motivo.value.length + '/255';
                 });
 
                 btnCancelar.addEventListener('click', function () {
                     form.reset();
-                    contador.textContent = '0/200';
-                    msg.style.display = 'none';
+                    inputFecha.min = obtenerFechaHoyLocal();
+                    contador.textContent = '0/255';
+                    limpiarErrores();
                 });
 
                 form.addEventListener('submit', async function (event) {
                     event.preventDefault();
 
+                    if (!validarCita()) {
+                        mostrarMensaje('Revisa los campos marcados antes de agendar la cita.', true);
+                        return;
+                    }
+
                     const payload = {
-                        especialista: document.getElementById('especialista').value,
-                        especialidad: document.getElementById('especialidad').value,
-                        fecha: document.getElementById('fecha').value,
+                        idMedico: Number(selectMedico.value),
+                        fecha: inputFecha.value,
                         hora: document.getElementById('hora').value,
                         motivo: motivo.value.trim()
                     };
 
                     try {
-                        const res = await fetch('/api/paciente/citas', {
+                        const res = await fetch('/api/citas', {
                             method: 'POST',
                             headers: {
                                 'Authorization': 'Bearer ' + token,
@@ -188,16 +353,25 @@
 
                         const data = await res.json().catch(() => ({}));
                         if (res.ok) {
-                            mostrarMensaje(data.mensaje || 'Cita solicitada correctamente.', false);
+                            limpiarErrores();
+                            mostrarMensaje(data.mensaje || 'Cita agendada correctamente.', false);
                             form.reset();
-                            contador.textContent = '0/200';
+                            inputFecha.min = obtenerFechaHoyLocal();
+                            contador.textContent = '0/255';
                         } else {
-                            mostrarMensaje(data.mensaje || 'No se pudo asignar la cita.', true);
+                            if (data.errores && typeof data.errores === 'object') {
+                                Object.entries(data.errores).forEach(([campo, mensaje]) => {
+                                    setErrorCampo(campo, mensaje);
+                                });
+                            }
+                            mostrarMensaje(data.mensaje || 'No se pudo agendar la cita.', true);
                         }
                     } catch (e) {
                         mostrarMensaje('No fue posible conectar con el servidor.', true);
                     }
                 });
+
+                cargarMedicosDesdeBD();
             })();
         </script>
     </th:block>
