@@ -16,6 +16,9 @@ import com.medicita.medicita.repository.UsuarioRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.medicita.medicita.repository.CitaRepository;
+import com.medicita.medicita.dto.MedicoEditarRequest;
+import com.medicita.medicita.exception.RecursoNoEncontradoException;
 
 import java.util.List;
 
@@ -28,19 +31,23 @@ public class MedicoService {
     private final RolRepository rolRepository;
     private final EspecialidadRepository especialidadRepository;
     private final PasswordEncoder passwordEncoder;
+    private final CitaRepository citaRepository;
 
     public MedicoService(PersonaRepository personaRepository,
                          UsuarioRepository usuarioRepository,
                          MedicoRepository medicoRepository,
                          RolRepository rolRepository,
-                         EspecialidadRepository especialidadRepository,
-                         PasswordEncoder passwordEncoder) {
+                        EspecialidadRepository especialidadRepository,
+                        PasswordEncoder passwordEncoder,
+                        CitaRepository citaRepository) { 
+
         this.personaRepository = personaRepository;
         this.usuarioRepository = usuarioRepository;
         this.medicoRepository = medicoRepository;
         this.rolRepository = rolRepository;
         this.especialidadRepository = especialidadRepository;
         this.passwordEncoder = passwordEncoder;
+        this.citaRepository = citaRepository;
     }
 
     @Transactional
