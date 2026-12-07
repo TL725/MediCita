@@ -1,6 +1,7 @@
 package com.medicita.medicita.service;
 
 import com.medicita.medicita.dto.AgendarCitaRequest;
+import com.medicita.medicita.dto.CitaReprogramarRequest;
 import com.medicita.medicita.dto.CitaResponse;
 import com.medicita.medicita.entity.Cita;
 import com.medicita.medicita.entity.Medico;
@@ -72,6 +73,64 @@ public class CitaService {
         Cita guardada = citaRepository.save(cita);
 
         // 8) Devolver solo lo que el cliente necesita ver
+        return new CitaResponse(
+                guardada.getId(),
+                guardada.getFecha(),
+                guardada.getHora(),
+                guardada.getMotivo(),
+                guardada.getEstado().name(),
+                medico.getId(),
+                medico.getPersona().getNombre(),
+                medico.getEspecialidad().getNombre());
+    }
+
+    @Transactional
+    public CitaResponse reprogramar(Long id, String nombreUsuario, boolean esAdmin,
+            CitaReprogramarRequest request) {
+
+        // 1) ¿Existe la cita?
+        Cita cita = citaRepository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("La cita no existe"));
+
+        // 2) ¿Quién es?
+        Usuario usuario = usuarioRepository.findByNombreUsuario(nombreUsuario)
+                .orElseThrow(() -> new AccesoDenegadoException("Usuario no válido"));
+
+        // 3) ¿Es el dueño o admin?
+        if (!esAdmin && !cita.getPaciente().getPersona().getId()
+                .equals(usuario.getPersona().getId())) {
+            throw new AccesoDenegadoException("Solo puedes reprogramar tus propias citas");
+        }
+
+        // 4) Solo citas pendientes
+        if (!"PENDIENTE".equals(cita.getEstado().name())) {
+            throw new ConflictoException("Solo se pueden reprogramar citas pendientes");
+        }
+
+        // 5) Fecha y hora futuras
+        LocalDateTime momento = LocalDateTime.of(request.getFecha(), request.getHora());
+        if (!momento.isAfter(LocalDateTime.now())) {
+            throw new SolicitudInvalidaException("La fecha y hora de la cita deben ser futuras");
+        }
+
+        // 6) ¿Médico libre? (ignorando esta misma cita)
+        if (citaRepository.existsByMedicoIdAndFechaAndHoraAndIdNot(
+                cita.getMedico().getId(), request.getFecha(), request.getHora(), id)) {
+            throw new ConflictoException("El médico ya tiene una cita a esa hora");
+        }
+
+        // 7) ¿Paciente libre? (ignorando esta misma cita)
+        if (citaRepository.existsByPacienteIdAndFechaAndHoraAndIdNot(
+                cita.getPaciente().getId(), request.getFecha(), request.getHora(), id)) {
+            throw new ConflictoException("El paciente ya tiene una cita a esa hora");
+        }
+
+        // 8) Guardar y devolver
+        cita.setFecha(request.getFecha());
+        cita.setHora(request.getHora());
+        Cita guardada = citaRepository.save(cita);
+
+        Medico medico = guardada.getMedico();
         return new CitaResponse(
                 guardada.getId(),
                 guardada.getFecha(),
