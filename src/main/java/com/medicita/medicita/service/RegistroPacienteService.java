@@ -27,7 +27,7 @@ public class RegistroPacienteService {
     public RegistroPacienteService(PersonaRepository personaRepository,
                                    UsuarioRepository usuarioRepository,
                                    PacienteRepository pacienteRepository,
-                                   RolRepository rolRepository, 
+                                   RolRepository rolRepository,
                                    PasswordEncoder passwordEncoder) {
         this.personaRepository = personaRepository;
         this.usuarioRepository = usuarioRepository;
@@ -36,39 +36,43 @@ public class RegistroPacienteService {
         this.passwordEncoder = passwordEncoder;
     }
 
-        @Transactional
+    @Transactional
     public PacienteResponse registrar(RegistroPacienteRequest request) {
 
+        String correoLimpio = request.getCorreo().trim().toLowerCase();
+        String documentoLimpio = request.getNumeroDocumento().trim();
+        String usuarioLimpio = request.getNombreUsuario().trim();
+
         // PASO 1: revisar repetidos
-        if (personaRepository.existsByCorreo(request.getCorreo())) {
+        if (personaRepository.existsByCorreo(correoLimpio)) {
             throw new ConflictoException("El correo ya está registrado");
         }
-        if (personaRepository.existsByNumeroDocumento(request.getNumeroDocumento())) {
+        if (personaRepository.existsByNumeroDocumento(documentoLimpio)) {
             throw new ConflictoException("El número de documento ya está registrado");
         }
-        if (usuarioRepository.existsByNombreUsuario(request.getNombreUsuario())) {
+        if (usuarioRepository.existsByNombreUsuario(usuarioLimpio)) {
             throw new ConflictoException("El nombre de usuario ya está en uso");
         }
 
-                // PASO 2: buscar el rol PACIENTE (lo decide el Service, no el usuario)
+        // PASO 2: buscar el rol PACIENTE (lo decide el Service, no el usuario)
         Rol rolPaciente = rolRepository.findByNombreRol("PACIENTE")
                 .orElseThrow(() -> new IllegalStateException(
                         "Error de configuración: no existe el rol PACIENTE"));
 
         // PASO 3: guardar la Persona
         Persona persona = new Persona();
-        persona.setNombre(request.getNombre());
-        persona.setTipoDocumento(request.getTipoDocumento());
-        persona.setNumeroDocumento(request.getNumeroDocumento());
-        persona.setCorreo(request.getCorreo());
-        persona.setCelular(request.getCelular());
+        persona.setNombre(request.getNombre().trim());
+        persona.setTipoDocumento(request.getTipoDocumento().trim());
+        persona.setNumeroDocumento(documentoLimpio);
+        persona.setCorreo(correoLimpio);
+        persona.setCelular(request.getCelular().trim());
         persona = personaRepository.save(persona);
 
         // PASO 4: guardar el Usuario (contraseña encriptada)
         Usuario usuario = new Usuario();
         usuario.setPersona(persona);
         usuario.setRol(rolPaciente);
-        usuario.setNombreUsuario(request.getNombreUsuario());
+        usuario.setNombreUsuario(usuarioLimpio);
         usuario.setPassword(passwordEncoder.encode(request.getPassword()));
         usuario = usuarioRepository.save(usuario);
 
@@ -76,8 +80,8 @@ public class RegistroPacienteService {
         Paciente paciente = new Paciente();
         paciente.setPersona(persona);
         paciente.setFechaNacimiento(request.getFechaNacimiento());
-        paciente.setDireccion(request.getDireccion());
-        paciente.setGenero(request.getGenero());
+        paciente.setDireccion(request.getDireccion().trim());
+        paciente.setGenero(request.getGenero().trim());
         paciente = pacienteRepository.save(paciente);
 
         // PASO 6: devolver la respuesta (sin password)

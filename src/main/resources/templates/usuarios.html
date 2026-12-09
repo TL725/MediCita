@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/app :: plantilla(~{::#css}, ~{::#content}, ~{::#js})}">
+<head>
+    <th:block id="css">
+        <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    </th:block>
+</head>
+<body>
+
+    <th:block id="content">
+        <header>
+            <div class="titulo">
+                <h1>Usuarios</h1>
+                <p>Gestión de cuentas y roles registrados en MediCita</p>
+            </div>
+            <div class="derecha">
+                <div class="busqueda">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="buscarUsuario" placeholder="Buscar usuario...">
+                </div>
+                <div class="perfil">
+                    <span class="logo-icon">👤</span>
+                    <div>
+                        <h4>Administrador</h4>
+                        <p>Admin</p>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <section style="margin-top: 30px; background: #fff; padding: 25px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); min-height: 200px;">
+            <div id="tablaUsuarios"></div>
+        </section>
+    </th:block>
+
+    <th:block id="js">
+        <script>
+            (async function () {
+                const token = localStorage.getItem('token');
+                if (!token) {
+                    window.location.href = '/login';
+                    return;
+                }
+
+                const contenedor = document.getElementById('tablaUsuarios');
+                let usuarios = [];
+
+                function renderizar(lista) {
+                    if (!Array.isArray(lista) || lista.length === 0) {
+                        contenedor.innerHTML = '';
+                        return;
+                    }
+                    const filas = lista.map(u => `
+                        <tr style="border-bottom: 1px solid #eee;">
+                            <td style="padding: 12px;">${u.id ?? '-'}</td>
+                            <td style="padding: 12px;">${u.nombreUsuario ?? u.nombre_usuario ?? u.usuario ?? '-'}</td>
+                            <td style="padding: 12px;">${u.correo ?? u.email ?? '-'}</td>
+                            <td style="padding: 12px;">${u.rol ?? u.nombreRol ?? u.idRol ?? '-'}</td>
+                        </tr>
+                    `).join('');
+
+                    contenedor.innerHTML = `
+                        <table style="width:100%; border-collapse:collapse; text-align:left;">
+                            <thead>
+                                <tr style="border-bottom:2px solid #eee; background:#f8f9fa;">
+                                    <th style="padding:12px;">ID</th>
+                                    <th style="padding:12px;">Usuario</th>
+                                    <th style="padding:12px;">Correo</th>
+                                    <th style="padding:12px;">Rol</th>
+                                </tr>
+                            </thead>
+                            <tbody>${filas}</tbody>
+                        </table>
+                    `;
+                }
+
+                document.getElementById('buscarUsuario').addEventListener('input', e => {
+                    const q = e.target.value.toLowerCase();
+                    renderizar(usuarios.filter(item => JSON.stringify(item).toLowerCase().includes(q)));
+                });
+
+                try {
+                    const res = await fetch('/api/admin/usuarios', {
+                        headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' }
+                    });
+                    if (res.status === 401 || res.status === 403) {
+                        window.location.href = '/login';
+                        return;
+                    }
+                    if (res.ok) {
+                        const data = await res.json();
+                        usuarios = Array.isArray(data) ? data : [];
+                        renderizar(usuarios);
+                    }
+                } catch (e) {}
+            })();
+        </script>
+    </th:block>
+
+</body>
+</html>

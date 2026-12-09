@@ -24,14 +24,16 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
+        String usuarioLimpio = request.nombreUsuario().trim();
+
         Authentication auth = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
-                        request.nombreUsuario(), request.password()));
+                        usuarioLimpio, request.password()));
 
         String rol = auth.getAuthorities().iterator().next()
                 .getAuthority().replace("ROLE_", "");
 
-        String token = jwtService.generarToken(request.nombreUsuario(), rol);
+        String token = jwtService.generarToken(usuarioLimpio, rol);
         return ResponseEntity.ok(new LoginResponse(token, rol));
     }
 }

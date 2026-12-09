@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/app :: plantilla(~{::#css}, ~{::#content}, ~{::#js})}">
+<head>
+    <th:block id="css">
+        <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    </th:block>
+</head>
+<body>
+
+    <th:block id="content">
+        <header>
+            <div class="titulo">
+                <h1>Especialidades</h1>
+                <p>Áreas médicas disponibles en MediCita</p>
+            </div>
+            <div class="derecha">
+                <div class="busqueda">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="buscarEspecialidadAdmin" placeholder="Buscar especialidad...">
+                </div>
+                <div class="perfil">
+                    <span class="logo-icon">👤</span>
+                    <div>
+                        <h4>Administrador</h4>
+                        <p>Admin</p>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <section style="margin-top: 30px; background: #fff; padding: 25px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); max-width: 650px;">
+            <div id="msgEspecialidad" style="display:none; margin-bottom:14px; padding:10px 14px; border-radius:8px; font-size:14px;"></div>
+            <form id="formEspecialidad" style="display:flex; gap:12px;">
+                <input type="text" id="nombreEspecialidad" name="nombre" placeholder="Nueva especialidad médica..." required style="flex:1; padding:10px 12px; border:1px solid #ddd; border-radius:8px;">
+                <button type="submit" style="background:#2563ff; color:white; border:none; padding:10px 22px; border-radius:10px; cursor:pointer;">
+                    Agregar
+                </button>
+            </form>
+        </section>
+
+        <section style="margin-top: 25px; background: #fff; padding: 25px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); min-height: 180px;">
+            <div id="tablaEspecialidadesAdmin"></div>
+        </section>
+    </th:block>
+
+    <th:block id="js">
+        <script>
+            (async function () {
+                const token = localStorage.getItem('token');
+                if (!token) {
+                    window.location.href = '/login';
+                    return;
+                }
+
+                const contenedor = document.getElementById('tablaEspecialidadesAdmin');
+                const msg = document.getElementById('msgEspecialidad');
+                let especialidades = [];
+
+                function mostrarMsg(texto, esError) {
+                    msg.style.display = 'block';
+                    msg.textContent = texto;
+                    msg.style.background = esError ? '#fee2e2' : '#dcfce7';
+                    msg.style.color = esError ? '#991b1b' : '#166534';
+                }
+
+                function renderizar(lista) {
+                    if (!Array.isArray(lista) || lista.length === 0) {
+                        contenedor.innerHTML = '';
+                        return;
+                    }
+                    const filas = lista.map(esp => `
+                        <tr style="border-bottom: 1px solid #eee;">
+                            <td style="padding: 12px;">${esp.id ?? '-'}</td>
+                            <td style="padding: 12px;">${esp.nombre ?? esp.nombreEspecialidad ?? esp.nombre_especialidad ?? '-'}</td>
+                        </tr>
+                    `).join('');
+
+                    contenedor.innerHTML = `
+                        <table style="width:100%; border-collapse:collapse; text-align:left;">
+                            <thead>
+                                <tr style="border-bottom:2px solid #eee; background:#f8f9fa;">
+                                    <th style="padding:12px;">ID</th>
+                                    <th style="padding:12px;">Especialidad</th>
+                                </tr>
+                            </thead>
+                            <tbody>${filas}</tbody>
+                        </table>
+                    `;
+                }
+
+                async function cargarEspecialidades() {
+                    try {
+                        const res = await fetch('/api/admin/especialidades', {
+                            headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' }
+                        });
+                        if (res.status === 401 || res.status === 403) {
+                            window.location.href = '/login';
+                            return;
+                        }
+                        if (res.ok) {
+                            const data = await res.json();
+                            especialidades = Array.isArray(data) ? data : [];
+                            renderizar(especialidades);
+                        }
+                    } catch (e) {}
+                }
+
+                document.getElementById('buscarEspecialidadAdmin').addEventListener('input', e => {
+                    const q = e.target.value.toLowerCase();
+                    renderizar(especialidades.filter(item => JSON.stringify(item).toLowerCase().includes(q)));
+                });
+
+                document.getElementById('formEspecialidad').addEventListener('submit', async function (e) {
+                    e.preventDefault();
+                    const nombre = document.getElementById('nombreEspecialidad').value.trim();
+                    try {
+                        const res = await fetch('/api/admin/especialidades', {
+                            method: 'POST',
+                            headers: {
+                                'Authorization': 'Bearer ' + token,
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json'
+                            },
+                            body: JSON.stringify({ nombre })
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (res.ok) {
+                            mostrarMsg(data.mensaje || 'Especialidad agregada.', false);
+                            e.target.reset();
+                            cargarEspecialidades();
+                        } else {
+                            mostrarMsg(data.mensaje || 'No se pudo agregar la especialidad.', true);
+                        }
+                    } catch (err) {
+                        mostrarMsg('No fue posible conectar con el servidor.', true);
+                    }
+                });
+
+                cargarEspecialidades();
+            })();
+        </script>
+    </th:block>
+
+</body>
+</html>

@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediCita - Registro</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/registro.css}">
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="logo">
+            <img th:src="@{'/imagenes/logo medicita.png'}" alt="logo">
+            <div class="logo-text">
+                <h1>MediCita</h1>
+                <p>Completa tus datos para crear tu cuenta</p>
+            </div>
+        </div>
+    </header>
+
+    <h2><i class="fa-solid fa-user"></i> Información Personal</h2>
+
+    <form id="formRegistro" novalidate>
+
+        <div class="grid">
+
+            <div class="input-group">
+                <label for="nombre">Nombre completo</label>
+                <div class="input-icon">
+                    <i class="fa-solid fa-user"></i>
+                    <input type="text" id="nombre" placeholder="Ej. Juan Pérez García">
+                </div>
+                <small class="campo-error" id="err-nombre"></small>
+            </div>
+
+            <div class="input-group">
+                <label for="tipo_documento">Tipo de documento</label>
+                <div class="input-icon">
+                    <i class="fa-solid fa-id-card"></i>
+                    <select id="tipo_documento">
+                        <option value="CC">Cédula de ciudadanía</option>
+                        <option value="TI">Tarjeta de identidad</option>
+                        <option value="CE">Cédula extranjera</option>
+                    </select>
+                </div>
+                <small class="campo-error" id="err-tipoDocumento"></small>
+            </div>
+
+            <div class="input-group">
+                <label for="numero_documento">Número de documento</label>
+                <div class="input-icon">
+                    <i class="fa-solid fa-address-card"></i>
+                    <input type="text" id="numero_documento" placeholder="1234567890">
+                </div>
+                <small class="campo-error" id="err-numeroDocumento"></small>
+            </div>
+
+            <div class="input-group">
+                <label for="fecha_nacimiento">Fecha de nacimiento</label>
+                <div class="input-icon">
+                    <i class="fa-solid fa-calendar-days"></i>
+                    <input type="date" id="fecha_nacimiento">
+                </div>
+                <small class="campo-error" id="err-fechaNacimiento"></small>
+            </div>
+
+            <div class="input-group">
+                <label for="genero">Género</label>
+                <div class="input-icon">
+                    <i class="fa-solid fa-venus-mars"></i>
+                    <select id="genero">
+                        <option value="">Selecciona tu género</option>
+                        <option value="Masculino">Masculino</option>
+                        <option value="Femenino">Femenino</option>
+                        <option value="No binario">No binario</option>
+                    </select>
+                </div>
+                <small class="campo-error" id="err-genero"></small>
+            </div>
+
+        </div>
+
+        <h2><i class="fa-solid fa-address-book"></i> Información de Contacto</h2>
+
+        <div class="grid">
+
+            <div class="input-group">
+                <label for="correo">Correo electrónico</label>
+                <div class="input-icon">
+                    <i class="fa-solid fa-envelope"></i>
+                    <input type="email" id="correo" placeholder="Ej. correo@ejemplo.com">
+                </div>
+                <small class="campo-error" id="err-correo"></small>
+            </div>
+
+            <div class="input-group">
+                <label for="celular">Número de celular</label>
+                <div class="input-icon">
+                    <i class="fa-solid fa-phone"></i>
+                    <input type="tel" id="celular" placeholder="Ej. 3001234567">
+                </div>
+                <small class="campo-error" id="err-celular"></small>
+            </div>
+
+            <div class="input-group full-width">
+                <label for="direccion">Dirección</label>
+                <div class="input-icon">
+                    <i class="fa-solid fa-location-dot"></i>
+                    <input type="text" id="direccion" placeholder="Ej. Calle 123 #45-67">
+                </div>
+                <small class="campo-error" id="err-direccion"></small>
+            </div>
+
+        </div>
+
+        <h2><i class="fa-solid fa-key"></i> Información de la Cuenta</h2>
+
+        <div class="grid">
+
+            <div class="input-group">
+                <label for="nombre_usuario">Nombre de usuario</label>
+                <div class="input-icon">
+                    <i class="fa-solid fa-user-tag"></i>
+                    <input type="text" id="nombre_usuario" placeholder="juanperez">
+                </div>
+                <small class="campo-error" id="err-nombreUsuario"></small>
+            </div>
+
+            <div class="input-group">
+                <label for="password">Contraseña</label>
+                <div class="input-icon">
+                    <i class="fa-solid fa-lock"></i>
+                    <input type="password" id="password" placeholder="Crea una contraseña (mín. 8 caracteres)">
+                </div>
+                <small class="campo-error" id="err-password"></small>
+            </div>
+
+            <div class="input-group">
+                <label for="password2">Confirmar contraseña</label>
+                <div class="input-icon">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <input type="password" id="password2" placeholder="Confirma tu contraseña">
+                </div>
+                <small class="campo-error" id="err-password2"></small>
+            </div>
+
+        </div>
+
+        <div class="checkbox">
+            <input type="checkbox" id="terminos">
+            <label for="terminos">
+                Acepto los
+                <a href="#">Términos y Condiciones</a>
+                y la
+                <a href="#">Política de Privacidad</a>
+            </label>
+        </div>
+        <small class="campo-error" id="err-terminos"></small>
+
+        <p id="mensaje"></p>
+
+        <button type="submit">Registrarme</button>
+
+        <p class="login">
+            ¿Ya tienes cuenta?
+            <a th:href="@{/login}">Inicia sesión</a>
+        </p>
+
+    </form>
+
+</div>
+
+<script>
+(function () {
+    const form = document.getElementById('formRegistro');
+    if (!form) return;
+    
+    const inputFechaNacimiento = document.getElementById('fecha_nacimiento');
+    if (inputFechaNacimiento) {
+        const hoy = new Date();
+        hoy.setDate(hoy.getDate() - 1);
+        const y = hoy.getFullYear();
+        const m = String(hoy.getMonth() + 1).padStart(2, '0');
+        const d = String(hoy.getDate()).padStart(2, '0');
+        inputFechaNacimiento.max = `${y}-${m}-${d}`;
+    }
+
+    const mapaCampos = {
+        nombre: 'nombre',
+        tipoDocumento: 'tipo_documento',
+        numeroDocumento: 'numero_documento',
+        fechaNacimiento: 'fecha_nacimiento',
+        genero: 'genero',
+        correo: 'correo',
+        celular: 'celular',
+        direccion: 'direccion',
+        nombreUsuario: 'nombre_usuario',
+        password: 'password',
+        password2: 'password2',
+        terminos: 'terminos'
+    };
+
+    const regexCorreo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const regexDocumento = /^[0-9]{6,12}$/;
+    const regexCelular = /^[0-9]{7,15}$/;
+
+    function obtenerFechaHoyLocal() {
+        const hoy = new Date();
+        const y = hoy.getFullYear();
+        const m = String(hoy.getMonth() + 1).padStart(2, '0');
+        const d = String(hoy.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+
+    function limpiarErrores() {
+        const mensajeGeneral = document.getElementById('mensaje');
+        if (mensajeGeneral) {
+            mensajeGeneral.textContent = '';
+            mensajeGeneral.style.color = 'red';
+        }
+        document.querySelectorAll('.campo-error').forEach(el => {
+            el.textContent = '';
+        });
+        document.querySelectorAll('.input-invalido').forEach(el => {
+            el.classList.remove('input-invalido');
+        });
+    }
+
+    function setErrorCampo(campoDto, mensaje) {
+        const idInput = mapaCampos[campoDto] || campoDto;
+        const input = document.getElementById(idInput);
+        const err = document.getElementById('err-' + campoDto);
+
+        if (input && input.type !== 'checkbox') {
+            input.classList.add('input-invalido');
+        }
+        if (err) {
+            err.textContent = mensaje;
+        }
+    }
+
+    function validarFormulario() {
+        limpiarErrores();
+        let valido = true;
+
+        const nombre = document.getElementById('nombre').value.trim();
+        const tipoDocumento = document.getElementById('tipo_documento').value.trim();
+        const numeroDocumento = document.getElementById('numero_documento').value.trim();
+        const fechaNacimiento = document.getElementById('fecha_nacimiento').value;
+        const genero = document.getElementById('genero').value.trim();
+        const correo = document.getElementById('correo').value.trim();
+        const celular = document.getElementById('celular').value.trim();
+        const direccion = document.getElementById('direccion').value.trim();
+        const nombreUsuario = document.getElementById('nombre_usuario').value.trim();
+        const password = document.getElementById('password').value;
+        const password2 = document.getElementById('password2').value;
+        const aceptoTerminos = document.getElementById('terminos').checked;
+
+        if (!nombre) {
+            setErrorCampo('nombre', 'El nombre es obligatorio.');
+            valido = false;
+        } else if (nombre.length < 2) {
+            setErrorCampo('nombre', 'El nombre debe tener al menos 2 caracteres.');
+            valido = false;
+        }
+
+        if (!tipoDocumento) {
+            setErrorCampo('tipoDocumento', 'El tipo de documento es obligatorio.');
+            valido = false;
+        }
+
+        if (!numeroDocumento) {
+            setErrorCampo('numeroDocumento', 'El número de documento es obligatorio.');
+            valido = false;
+        } else if (!regexDocumento.test(numeroDocumento)) {
+            setErrorCampo('numeroDocumento', 'El documento debe tener entre 6 y 12 números.');
+            valido = false;
+        }
+
+        if (!fechaNacimiento) {
+            setErrorCampo('fechaNacimiento', 'La fecha de nacimiento es obligatoria.');
+            valido = false;
+        } else if (fechaNacimiento >= obtenerFechaHoyLocal()) {
+            setErrorCampo('fechaNacimiento', 'La fecha de nacimiento debe ser anterior a hoy.');
+            valido = false;
+        }
+
+        if (!genero) {
+            setErrorCampo('genero', 'El género es obligatorio.');
+            valido = false;
+        }
+
+        if (!correo) {
+            setErrorCampo('correo', 'El correo es obligatorio.');
+            valido = false;
+        } else if (!regexCorreo.test(correo)) {
+            setErrorCampo('correo', 'El correo no tiene un formato válido.');
+            valido = false;
+        }
+
+        if (!celular) {
+            setErrorCampo('celular', 'El celular es obligatorio.');
+            valido = false;
+        } else if (!regexCelular.test(celular)) {
+            setErrorCampo('celular', 'El celular debe contener solo números (7 a 15 dígitos).');
+            valido = false;
+        }
+
+        if (!direccion) {
+            setErrorCampo('direccion', 'La dirección es obligatoria.');
+            valido = false;
+        } else if (direccion.length < 5) {
+            setErrorCampo('direccion', 'La dirección debe tener al menos 5 caracteres.');
+            valido = false;
+        }
+
+        if (!nombreUsuario) {
+            setErrorCampo('nombreUsuario', 'El nombre de usuario es obligatorio.');
+            valido = false;
+        } else if (nombreUsuario.length < 4) {
+            setErrorCampo('nombreUsuario', 'El usuario debe tener al menos 4 caracteres.');
+            valido = false;
+        }
+
+        if (!password) {
+            setErrorCampo('password', 'La contraseña es obligatoria.');
+            valido = false;
+        } else if (password.length < 8) {
+            setErrorCampo('password', 'La contraseña debe tener mínimo 8 caracteres.');
+            valido = false;
+        }
+
+        if (!password2) {
+            setErrorCampo('password2', 'Debes confirmar tu contraseña.');
+            valido = false;
+        } else if (password !== password2) {
+            setErrorCampo('password2', 'Las contraseñas no coinciden.');
+            valido = false;
+        }
+
+        if (!aceptoTerminos) {
+            setErrorCampo('terminos', 'Debes aceptar los términos y condiciones.');
+            valido = false;
+        }
+
+        return valido;
+    }
+
+    form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+
+        const mensaje = document.getElementById('mensaje');
+        if (!validarFormulario()) {
+            if (mensaje) {
+                mensaje.style.color = 'red';
+                mensaje.textContent = 'Revisa los campos marcados en rojo antes de continuar.';
+            }
+            return;
+        }
+
+        const datos = {
+            nombre: document.getElementById('nombre').value.trim(),
+            tipoDocumento: document.getElementById('tipo_documento').value.trim(),
+            numeroDocumento: document.getElementById('numero_documento').value.trim(),
+            fechaNacimiento: document.getElementById('fecha_nacimiento').value,
+            genero: document.getElementById('genero').value.trim(),
+            correo: document.getElementById('correo').value.trim(),
+            celular: document.getElementById('celular').value.trim(),
+            direccion: document.getElementById('direccion').value.trim(),
+            nombreUsuario: document.getElementById('nombre_usuario').value.trim(),
+            password: document.getElementById('password').value
+        };
+
+        try {
+            const respuesta = await fetch('/api/auth/registro', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify(datos)
+            });
+
+            let resultado = {};
+            try { resultado = await respuesta.json(); } catch (_) {}
+
+            if (respuesta.ok) {
+                mensaje.style.color = 'green';
+                mensaje.textContent = '¡Registro exitoso! Redirigiendo al login...';
+                setTimeout(() => window.location.href = '/login', 2000);
+            } else {
+                mensaje.style.color = 'red';
+                if (resultado.errores && typeof resultado.errores === 'object') {
+                    Object.entries(resultado.errores).forEach(([campo, msg]) => {
+                        setErrorCampo(campo, msg);
+                    });
+                }
+                mensaje.textContent = resultado.mensaje || 'No se pudo completar el registro.';
+            }
+        } catch (error) {
+            mensaje.style.color = 'red';
+            mensaje.textContent = 'No se pudo conectar con el servidor.';
+        }
+    });
+})();
+</script>
+
+</body>
+</html>

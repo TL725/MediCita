@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/app :: plantilla(~{::#css}, ~{::#content}, ~{::#js})}">
+<head>
+    <th:block id="css">
+        <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    </th:block>
+</head>
+<body>
+
+    <th:block id="content">
+        <header>
+            <div class="titulo">
+                <h1>Historia Clínica</h1>
+                <p>Consulta general de historias clínicas del sistema</p>
+            </div>
+            <div class="derecha">
+                <div class="busqueda">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="buscarHistoriaAdmin" placeholder="Buscar paciente o diagnóstico...">
+                </div>
+                <div class="perfil">
+                    <span class="logo-icon">👤</span>
+                    <div>
+                        <h4>Administrador</h4>
+                        <p>Admin</p>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <section style="margin-top: 30px; background: #fff; padding: 25px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); min-height: 200px;">
+            <div id="tablaHistoriasAdmin"></div>
+        </section>
+    </th:block>
+
+    <th:block id="js">
+        <script>
+            (async function () {
+                const token = localStorage.getItem('token');
+                if (!token) {
+                    window.location.href = '/login';
+                    return;
+                }
+
+                const contenedor = document.getElementById('tablaHistoriasAdmin');
+                let historias = [];
+
+                function renderizar(lista) {
+                    if (!Array.isArray(lista) || lista.length === 0) {
+                        contenedor.innerHTML = '';
+                        return;
+                    }
+                    const filas = lista.map(h => `
+                        <tr style="border-bottom: 1px solid #eee;">
+                            <td style="padding: 12px;">${h.paciente ?? h.nombrePaciente ?? '-'}</td>
+                            <td style="padding: 12px;">${h.especialista ?? h.nombreEspecialista ?? '-'}</td>
+                            <td style="padding: 12px;">${h.diagnostico ?? '-'}</td>
+                            <td style="padding: 12px;">${h.fecha ?? '-'}</td>
+                        </tr>
+                    `).join('');
+
+                    contenedor.innerHTML = `
+                        <table style="width:100%; border-collapse:collapse; text-align:left;">
+                            <thead>
+                                <tr style="border-bottom:2px solid #eee; background:#f8f9fa;">
+                                    <th style="padding:12px;">Paciente</th>
+                                    <th style="padding:12px;">Especialista</th>
+                                    <th style="padding:12px;">Diagnóstico</th>
+                                    <th style="padding:12px;">Fecha</th>
+                                </tr>
+                            </thead>
+                            <tbody>${filas}</tbody>
+                        </table>
+                    `;
+                }
+
+                document.getElementById('buscarHistoriaAdmin').addEventListener('input', e => {
+                    const q = e.target.value.toLowerCase();
+                    renderizar(historias.filter(item => JSON.stringify(item).toLowerCase().includes(q)));
+                });
+
+                try {
+                    const res = await fetch('/api/admin/historias-clinicas', {
+                        headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' }
+                    });
+                    if (res.status === 401 || res.status === 403) {
+                        window.location.href = '/login';
+                        return;
+                    }
+                    if (res.ok) {
+                        const data = await res.json();
+                        historias = Array.isArray(data) ? data : [];
+                        renderizar(historias);
+                    }
+                } catch (e) {}
+            })();
+        </script>
+    </th:block>
+
+</body>
+</html>

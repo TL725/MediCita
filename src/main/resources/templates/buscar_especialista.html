@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/paciente :: plantilla(~{::#css}, ~{::#content}, ~{::#js})}">
+<head>
+    <th:block id="css">
+        <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    </th:block>
+</head>
+<body>
+
+    <th:block id="content">
+
+        <!-- Encabezado -->
+        <header>
+            <div class="titulo">
+                <h1>Buscar Especialista</h1>
+                <p>Encuentra al especialista que necesitas</p>
+            </div>
+        </header>
+
+        <!-- Buscador por especialidad -->
+        <section style="margin-top: 20px;">
+            <div class="busqueda" style="max-width: 400px;">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="filtroEspecialidad" placeholder="Buscar por especialidad..." onkeyup="filtrarEspecialistas()">
+            </div>
+        </section>
+
+        <!-- Listado de especialistas -->
+        <section class="tarjetas" id="listaEspecialistas" style="margin-top: 30px;">
+            <!-- Aquí se pintan las tarjetas cuando haya especialistas desde la API -->
+        </section>
+
+        <p id="sinResultados" style="display:none; color:#666; margin-top: 20px;">
+            No se encontraron especialistas con esa especialidad.
+        </p>
+
+    </th:block>
+
+    <th:block id="js">
+        <script>
+            function filtrarEspecialistas() {
+                const texto = document.getElementById('filtroEspecialidad').value.toLowerCase();
+                const tarjetas = document.querySelectorAll('.especialista-card');
+                let encontrados = 0;
+
+                tarjetas.forEach(function (tarjeta) {
+                    const especialidad = tarjeta.getAttribute('data-especialidad') || '';
+                    if (especialidad.includes(texto)) {
+                        tarjeta.style.display = 'block';
+                        encontrados++;
+                    } else {
+                        tarjeta.style.display = 'none';
+                    }
+                });
+
+                document.getElementById('sinResultados').style.display = encontrados === 0 ? 'block' : 'none';
+            }
+
+            (async function () {
+                const token = localStorage.getItem('token');
+                const rol = localStorage.getItem('rol');
+
+                if (!token) {
+                    window.location.href = '/login';
+                    return;
+                }
+                if (rol && rol !== 'PACIENTE') {
+                    window.location.href = '/login';
+                    return;
+                }
+
+                const lista = document.getElementById('listaEspecialistas');
+
+                try {
+                    const respuesta = await fetch('/api/paciente/especialistas', {
+                        method: 'GET',
+                        headers: {
+                            'Authorization': 'Bearer ' + token,
+                            'Accept': 'application/json'
+                        }
+                    });
+
+                    if (respuesta.status === 401 || respuesta.status === 403) {
+                        window.location.href = '/login';
+                        return;
+                    }
+
+                    if (!respuesta.ok) {
+                        lista.innerHTML = '';
+                        return;
+                    }
+
+                    const especialistas = await respuesta.json();
+
+                    if (!Array.isArray(especialistas) || especialistas.length === 0) {
+                        lista.innerHTML = '';
+                        return;
+                    }
+
+                    let tarjetasHtml = '';
+                    especialistas.forEach((esp) => {
+                        const nombre = esp.nombre ?? esp.nombreCompleto ?? 'Especialista';
+                        const especialidad = esp.especialidad ?? esp.nombreEspecialidad ?? '';
+                        const horario = esp.horario ?? '';
+
+                        tarjetasHtml += `
+                            <div class="card especialista-card" data-especialidad="${especialidad.toLowerCase()}">
+                                <i class="fa-solid fa-user-doctor"></i>
+                                <h2 style="font-size: 20px;">${nombre}</h2>
+                                <p style="font-weight: bold; color: #2563ff;">${especialidad}</p>
+                                <p style="margin-top: 10px; font-size: 14px;">${horario}</p>
+                            </div>
+                        `;
+                    });
+
+                    lista.innerHTML = tarjetasHtml;
+                } catch (e) {
+                    lista.innerHTML = '';
+                }
+            })();
+        </script>
+    </th:block>
+
+</body>
+</html>
