@@ -35,8 +35,7 @@ public class DatosIniciales implements CommandLineRunner {
     public void run(String... args) {
         // 1. Roles: se crean solo si no existen
         for (String nombre : List.of("ADMIN", "MEDICO", "PACIENTE")) {
-            boolean existe = rolRepository.findAll().stream()
-                    .anyMatch(r -> nombre.equals(r.getNombreRol()));
+                        boolean existe = rolRepository.existsByNombreRol(nombre);
             if (!existe) {
                 Rol rol = new Rol();
                 rol.setNombreRol(nombre);
@@ -46,8 +45,7 @@ public class DatosIniciales implements CommandLineRunner {
         }
 
         // 2. Administrador: se crea solo si no existe
-        boolean adminExiste = usuarioRepository.findAll().stream()
-                .anyMatch(u -> "admin".equals(u.getNombreUsuario()));
+                boolean adminExiste = usuarioRepository.existsByNombreUsuario("admin");
         if (adminExiste) {
             return;
         }
@@ -64,9 +62,7 @@ public class DatosIniciales implements CommandLineRunner {
         persona.setCelular("3000000000");
         personaRepository.save(persona);
 
-        Rol rolAdmin = rolRepository.findAll().stream()
-                .filter(r -> "ADMIN".equals(r.getNombreRol()))
-                .findFirst().orElseThrow();
+         Rol rolAdmin = rolRepository.findByNombreRol("ADMIN").orElseThrow();
 
         Usuario admin = new Usuario();
         admin.setNombreUsuario("admin");

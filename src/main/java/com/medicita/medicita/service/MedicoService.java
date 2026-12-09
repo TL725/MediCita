@@ -106,15 +106,7 @@ public class MedicoService {
 
     @Transactional(readOnly = true)
     public List<MedicoResponse> listar() {
-        return medicoRepository.findAll().stream()
-                .map(m -> new MedicoResponse(
-                        m.getId(),
-                        m.getPersona().getNombre(),
-                        m.getPersona().getCorreo(),
-                        null,
-                        m.getTarjetaProfesional(),
-                        m.getEspecialidad().getNombre()))
-                .toList();
+        return medicoRepository.listarConEspecialidad();
     }
 
     @Transactional

@@ -21,8 +21,7 @@ public class EspecialidadService {
 }
     public Especialidad crear(String nombre) {
         String limpio = nombre.trim();
-        boolean existe = repository.findAll().stream()
-                .anyMatch(e -> e.getNombre().equalsIgnoreCase(limpio));
+                boolean existe = repository.existsByNombreIgnoreCase(limpio);
         if (existe) {
             throw new ConflictoException("La especialidad ya existe");
         }

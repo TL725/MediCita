@@ -8,6 +8,7 @@ import com.medicita.medicita.entity.EstadoCita;
 import com.medicita.medicita.entity.Medico;
 import com.medicita.medicita.entity.Paciente;
 import com.medicita.medicita.entity.Usuario;
+import com.medicita.medicita.entity.EstadoCita;
 import com.medicita.medicita.exception.AccesoDenegadoException;
 import com.medicita.medicita.exception.ConflictoException;
 import com.medicita.medicita.exception.RecursoNoEncontradoException;
@@ -150,28 +151,25 @@ public class CitaService {
 
     public Cita cancelar(Long idCita, String nombreUsuario, boolean esAdmin) {
         Cita cita = citaRepository.findById(idCita)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "La cita no existe"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("La cita no existe"));
 
+        // El paciente solo puede cancelar sus propias citas
         if (!esAdmin) {
             Usuario usuario = usuarioRepository.findByNombreUsuario(nombreUsuario)
-                    .orElseThrow(() -> new ResponseStatusException(
-                            HttpStatus.UNAUTHORIZED, "Usuario no encontrado"));
+                    .orElseThrow(() -> new AccesoDenegadoException("Usuario no válido"));
 
             Paciente paciente = pacienteRepository
                     .findByPersonaId(usuario.getPersona().getId())
-                    .orElseThrow(() -> new ResponseStatusException(
-                            HttpStatus.FORBIDDEN, "No eres un paciente"));
+                    .orElseThrow(() -> new AccesoDenegadoException("No eres un paciente"));
 
             if (!cita.getPaciente().getId().equals(paciente.getId())) {
-                throw new ResponseStatusException(
-                        HttpStatus.FORBIDDEN, "Solo puedes cancelar tus propias citas");
+                throw new AccesoDenegadoException("Solo puedes cancelar tus propias citas");
             }
         }
 
+        // Solo se cancelan citas pendientes
         if (cita.getEstado() != EstadoCita.PENDIENTE) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT, "Solo se pueden cancelar citas pendientes");
+            throw new ConflictoException("Solo se pueden cancelar citas pendientes");
         }
 
         cita.setEstado(EstadoCita.CANCELADA);
