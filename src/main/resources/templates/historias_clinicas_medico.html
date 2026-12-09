@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/medico :: plantilla(~{::#css}, ~{::#content}, ~{::#js})}">
+<head>
+    <th:block id="css">
+        <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    </th:block>
+</head>
+<body>
+
+    <th:block id="content">
+        <header>
+            <div class="titulo">
+                <h1>Historias Clínicas</h1>
+                <p>Consulta y registra notas médicas de tus pacientes</p>
+            </div>
+        </header>
+
+        <section style="margin-top: 30px; background: #fff; padding: 25px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); max-width: 750px;">
+            <div id="msgHistoria" style="display:none; margin-bottom:16px; padding:12px 16px; border-radius:8px; font-size:14px;"></div>
+
+            <form id="formHistoriaMedico">
+                <div style="margin-bottom:16px;">
+                    <label for="pacienteHistoria" style="display:block; margin-bottom:6px; color:#071b67; font-weight:bold;">Paciente</label>
+                    <input type="text" id="pacienteHistoria" name="paciente" placeholder="Nombre o documento del paciente" required style="width:100%; padding:10px; border:1px solid #ddd; border-radius:8px;">
+                </div>
+
+                <div style="margin-bottom:16px;">
+                    <label for="diagnostico" style="display:block; margin-bottom:6px; color:#071b67; font-weight:bold;">Diagnóstico</label>
+                    <input type="text" id="diagnostico" name="diagnostico" placeholder="Diagnóstico clínico" required style="width:100%; padding:10px; border:1px solid #ddd; border-radius:8px;">
+                </div>
+
+                <div style="margin-bottom:20px;">
+                    <label for="observaciones" style="display:block; margin-bottom:6px; color:#071b67; font-weight:bold;">Observaciones y tratamiento</label>
+                    <textarea id="observaciones" name="observaciones" rows="4" placeholder="Escribe las indicaciones médicas..." required style="width:100%; padding:10px; border:1px solid #ddd; border-radius:8px;"></textarea>
+                </div>
+
+                <button type="submit" style="background:#2563ff; color:white; border:none; padding:12px 26px; border-radius:10px; font-size:15px; cursor:pointer;">
+                    Guardar registro
+                </button>
+            </form>
+        </section>
+
+        <section style="margin-top: 25px; background: #fff; padding: 25px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); min-height: 150px;">
+            <div id="listadoHistoriasMedico"></div>
+        </section>
+    </th:block>
+
+    <th:block id="js">
+        <script>
+            (async function () {
+                const token = localStorage.getItem('token');
+                if (!token) {
+                    window.location.href = '/login';
+                    return;
+                }
+
+                const msg = document.getElementById('msgHistoria');
+                const listado = document.getElementById('listadoHistoriasMedico');
+
+                function mostrarMsg(texto, esError) {
+                    msg.style.display = 'block';
+                    msg.textContent = texto;
+                    msg.style.background = esError ? '#fee2e2' : '#dcfce7';
+                    msg.style.color = esError ? '#991b1b' : '#166534';
+                }
+
+                async function cargarHistorias() {
+                    try {
+                        const res = await fetch('/api/medico/historias-clinicas', {
+                            headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' }
+                        });
+                        if (res.status === 401 || res.status === 403) {
+                            window.location.href = '/login';
+                            return;
+                        }
+                        if (!res.ok) return;
+                        const items = await res.json();
+                        if (!Array.isArray(items) || items.length === 0) {
+                            listado.innerHTML = '';
+                            return;
+                        }
+                        listado.innerHTML = items.map(h => `
+                            <div style="padding:14px; border-bottom:1px solid #eee;">
+                                <strong>${h.paciente ?? '-'}</strong> — <span>${h.diagnostico ?? '-'}</span>
+                                <p style="margin:6px 0 0 0; color:#555;">${h.observaciones ?? ''}</p>
+                            </div>
+                        `).join('');
+                    } catch (e) {}
+                }
+
+                document.getElementById('formHistoriaMedico').addEventListener('submit', async function (e) {
+                    e.preventDefault();
+                    const payload = {
+                        paciente: document.getElementById('pacienteHistoria').value.trim(),
+                        diagnostico: document.getElementById('diagnostico').value.trim(),
+                        observaciones: document.getElementById('observaciones').value.trim()
+                    };
+                    try {
+                        const res = await fetch('/api/medico/historias-clinicas', {
+                            method: 'POST',
+                            headers: {
+                                'Authorization': 'Bearer ' + token,
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json'
+                            },
+                            body: JSON.stringify(payload)
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (res.ok) {
+                            mostrarMsg(data.mensaje || 'Historia clínica guardada.', false);
+                            e.target.reset();
+                            cargarHistorias();
+                        } else {
+                            mostrarMsg(data.mensaje || 'No se pudo guardar el registro.', true);
+                        }
+                    } catch (err) {
+                        mostrarMsg('No fue posible conectar con el servidor.', true);
+                    }
+                });
+
+                cargarHistorias();
+            })();
+        </script>
+    </th:block>
+
+</body>
+</html>

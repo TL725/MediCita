@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/medico :: plantilla(~{::#css}, ~{::#content}, ~{::#js})}">
+<head>
+    <th:block id="css">
+        <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    </th:block>
+</head>
+<body>
+
+    <th:block id="content">
+        <header>
+            <div class="titulo">
+                <h1>Mi Perfil Profesional</h1>
+                <p>Consulta y actualiza tus datos de especialista</p>
+            </div>
+        </header>
+
+        <section style="margin-top: 30px; background: #fff; padding: 30px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); max-width: 700px;">
+            <div id="msgPerfilMedico" style="display:none; margin-bottom:16px; padding:12px 16px; border-radius:8px; font-size:14px;"></div>
+
+            <form id="formPerfilMedico">
+                <div style="margin-bottom: 18px;">
+                    <label for="nombreMedico" style="display:block; margin-bottom:6px; color:#071b67; font-weight:bold;">Nombre completo</label>
+                    <input type="text" id="nombreMedico" name="nombre" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:8px;">
+                </div>
+
+                <div style="display:flex; gap:20px; margin-bottom:18px;">
+                    <div style="flex:1;">
+                        <label for="especialidadMedico" style="display:block; margin-bottom:6px; color:#071b67; font-weight:bold;">Especialidad</label>
+                        <input type="text" id="especialidadMedico" name="especialidad" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:8px;">
+                    </div>
+                    <div style="flex:1;">
+                        <label for="correoMedico" style="display:block; margin-bottom:6px; color:#071b67; font-weight:bold;">Correo electrónico</label>
+                        <input type="email" id="correoMedico" name="correo" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:8px;">
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 22px;">
+                    <label for="telefonoMedico" style="display:block; margin-bottom:6px; color:#071b67; font-weight:bold;">Teléfono / Celular</label>
+                    <input type="text" id="telefonoMedico" name="telefono" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:8px;">
+                </div>
+
+                <button type="submit" style="background:#2563ff; color:white; border:none; padding:12px 28px; border-radius:10px; font-size:15px; cursor:pointer;">
+                    Guardar cambios
+                </button>
+            </form>
+        </section>
+    </th:block>
+
+    <th:block id="js">
+        <script>
+            (async function () {
+                const token = localStorage.getItem('token');
+                if (!token) {
+                    window.location.href = '/login';
+                    return;
+                }
+
+                const msg = document.getElementById('msgPerfilMedico');
+                function mostrarMsg(texto, esError) {
+                    msg.style.display = 'block';
+                    msg.textContent = texto;
+                    msg.style.background = esError ? '#fee2e2' : '#dcfce7';
+                    msg.style.color = esError ? '#991b1b' : '#166534';
+                }
+
+                try {
+                    const res = await fetch('/api/medico/perfil', {
+                        headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' }
+                    });
+                    if (res.status === 401 || res.status === 403) {
+                        window.location.href = '/login';
+                        return;
+                    }
+                    if (res.ok) {
+                        const data = await res.json();
+                        document.getElementById('nombreMedico').value = data.nombre ?? '';
+                        document.getElementById('especialidadMedico').value = data.especialidad ?? '';
+                        document.getElementById('correoMedico').value = data.correo ?? '';
+                        document.getElementById('telefonoMedico').value = data.telefono ?? data.celular ?? '';
+                    }
+                } catch (e) {}
+
+                document.getElementById('formPerfilMedico').addEventListener('submit', async function (e) {
+                    e.preventDefault();
+                    const payload = {
+                        nombre: document.getElementById('nombreMedico').value.trim(),
+                        especialidad: document.getElementById('especialidadMedico').value.trim(),
+                        correo: document.getElementById('correoMedico').value.trim(),
+                        telefono: document.getElementById('telefonoMedico').value.trim()
+                    };
+                    try {
+                        const res = await fetch('/api/medico/perfil', {
+                            method: 'PUT',
+                            headers: {
+                                'Authorization': 'Bearer ' + token,
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json'
+                            },
+                            body: JSON.stringify(payload)
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (res.ok) {
+                            mostrarMsg(data.mensaje || 'Perfil actualizado.', false);
+                        } else {
+                            mostrarMsg(data.mensaje || 'No se pudo actualizar el perfil.', true);
+                        }
+                    } catch (err) {
+                        mostrarMsg('No fue posible conectar con el servidor.', true);
+                    }
+                });
+            })();
+        </script>
+    </th:block>
+
+</body>
+</html>
