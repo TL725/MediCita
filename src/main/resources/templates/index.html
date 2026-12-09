@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediCita</title>
+    <link rel="stylesheet" th:href="@{/css/index.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+<div class="contenedor">
+    <header>
+        <div class="logo">
+            <img th:src="@{/imagenes/logo medicita.png}" alt="Logo MediCita">
+            <h2>MediCita</h2>
+        </div>
+
+        <nav>
+            <a th:href="@{/}">Inicio</a>
+            <a href="#beneficios">Servicios</a>
+            <a href="#beneficios">Cómo funciona</a>
+            <a href="#beneficios">Nosotros</a>
+        </nav>
+
+        <div class="botones-nav">
+            <a th:href="@{/login}" class="btn-outline">Iniciar sesión</a>
+            <a th:href="@{/registro}" class="btn-primary">Registrarse</a>
+        </div>
+    </header>
+
+    <section class="hero">
+        <div class="texto">
+            <h1>
+                Tu salud, <br>
+                nuestra <span>prioridad</span>
+            </h1>
+            <p>
+                Conectamos contigo y los mejores profesionales
+                para que recibas atención médica de calidad,
+                donde estés.
+            </p>
+            <div class="hero-btns">
+                <a th:href="@{/login}" class="btn-primary">
+                    <i class="fa-solid fa-calendar-days"></i>
+                    Agendar cita
+                </a>
+                <a th:href="@{/login}" class="btn-outline">
+                    Ver especialistas
+                    <i class="fa-solid fa-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+
+        <div class="imagen">
+            <img th:src="@{/imagenes/telefono.jpeg}" alt="Celular">
+        </div>
+    </section>
+
+    <section class="beneficios" id="beneficios">
+        <div class="card">
+            <i class="fa-solid fa-shield-halved"></i>
+            <div>
+                <h4>Seguro y confiable</h4>
+                <p>Tus datos están protegidos</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <i class="fa-regular fa-clock"></i>
+            <div>
+                <h4>Atención rápida</h4>
+                <p>Agenda tu cita en minutos</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <i class="fa-regular fa-user"></i>
+            <div>
+                <h4>Profesionales verificados</h4>
+                <p>Especialistas calificados</p>
+            </div>
+        </div>
+    </section>
+</div>
+</body>
+</html>

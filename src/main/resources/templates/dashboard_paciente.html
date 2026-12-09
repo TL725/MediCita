@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/paciente :: plantilla(~{::#css}, ~{::#content}, ~{::#js})}">
+<head>
+    <th:block id="css">
+        <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    </th:block>
+</head>
+<body>
+
+    <th:block id="content">
+
+        <!-- Encabezado -->
+        <header>
+            <div class="titulo">
+                <h1>¡Bienvenido, Paciente!</h1>
+                <p>Aquí tienes un resumen de tus citas en MediCita</p>
+            </div>
+
+            <div class="derecha">
+                <div class="busqueda">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" placeholder="Buscar especialista...">
+                </div>
+
+                <div class="notificaciones">
+                    <i class="fa-regular fa-bell"></i>
+                </div>
+
+                <div class="perfil">
+                    <i class="fa-solid fa-circle-user"></i>
+                    <div>
+                        <h4>Paciente</h4>
+                        <p>Paciente</p>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Tarjetas (números de ejemplo: luego vendrán de la API) -->
+        <section class="tarjetas">
+
+            <div class="card">
+                <i class="fa-regular fa-calendar"></i>
+                <h2>0</h2>
+                <p>Próximas citas</p>
+            </div>
+
+            <div class="card">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+                <h2>0</h2>
+                <p>Citas anteriores</p>
+            </div>
+
+            <div class="card">
+                <i class="fa-solid fa-stethoscope"></i>
+                <h2>5</h2>
+                <p>Especialidades disponibles</p>
+            </div>
+
+            <div class="card">
+                <i class="fa-regular fa-bell"></i>
+                <h2>1</h2>
+                <p>Recordatorio pendiente</p>
+            </div>
+
+        </section>
+
+    </th:block>
+
+    <th:block id="js">
+        <script>
+            // Solo entra un paciente con su "manilla" (token)
+            if (!localStorage.getItem('token') || localStorage.getItem('rol') !== 'PACIENTE') {
+                window.location.href = '/login';
+            }
+        </script>
+    </th:block>
+
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/paciente :: plantilla(~{::#css}, ~{::#content}, ~{::#js})}">
+<head>
+    <th:block id="css">
+        <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    </th:block>
+</head>
+<body>
+
+    <th:block id="content">
+
+        <!-- Encabezado -->
+        <header>
+            <div class="titulo">
+                <h1>Mi Historia Clínica</h1>
+                <p>Consulta tus diagnósticos y tratamientos anteriores</p>
+            </div>
+        </header>
+
+        <!-- Historial -->
+        <section class="tabla-citas" style="margin-top: 30px; background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
+            <div id="contenedorHistorial">
+                <p style="color: #666; padding: 10px 0;">No tienes historial clínico registrado.</p>
+            </div>
+        </section>
+
+    </th:block>
+
+    <th:block id="js">
+        <script>
+            (async function () {
+                const token = localStorage.getItem('token');
+                const rol = localStorage.getItem('rol');
+
+                if (!token) {
+                    window.location.href = '/login';
+                    return;
+                }
+                if (rol && rol !== 'PACIENTE') {
+                    window.location.href = '/login';
+                    return;
+                }
+
+                const contenedor = document.getElementById('contenedorHistorial');
+
+                try {
+                    const respuesta = await fetch('/api/paciente/historia-clinica', {
+                        method: 'GET',
+                        headers: {
+                            'Authorization': 'Bearer ' + token,
+                            'Accept': 'application/json'
+                        }
+                    });
+
+                    if (respuesta.status === 401 || respuesta.status === 403) {
+                        window.location.href = '/login';
+                        return;
+                    }
+
+                    if (!respuesta.ok) {
+                        return;
+                    }
+
+                    const registros = await respuesta.json();
+
+                    if (!Array.isArray(registros) || registros.length === 0) {
+                        contenedor.innerHTML = '<p style="color: #666; padding: 10px 0;">No tienes historial clínico registrado.</p>';
+                        return;
+                    }
+
+                    let filas = '';
+                    registros.forEach((reg) => {
+                        filas += `
+                            <tr style="border-bottom: 1px solid #eee;">
+                                <td style="padding: 12px;">${reg.fecha ?? '-'}</td>
+                                <td style="padding: 12px;">${reg.especialista ?? '-'}</td>
+                                <td style="padding: 12px;">${reg.especialidad ?? '-'}</td>
+                                <td style="padding: 12px;">${reg.diagnostico ?? '-'}</td>
+                                <td style="padding: 12px;">${reg.tratamiento ?? '-'}</td>
+                            </tr>
+                        `;
+                    });
+
+                    contenedor.innerHTML = `
+                        <table style="width: 100%; border-collapse: collapse; text-align: left;">
+                            <thead>
+                                <tr style="border-bottom: 2px solid #eee; background-color: #f8f9fa;">
+                                    <th style="padding: 12px;">Fecha</th>
+                                    <th style="padding: 12px;">Especialista</th>
+                                    <th style="padding: 12px;">Especialidad</th>
+                                    <th style="padding: 12px;">Diagnóstico</th>
+                                    <th style="padding: 12px;">Tratamiento</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${filas}
+                            </tbody>
+                        </table>
+                    `;
+                } catch (e) {
+                    // Si aún no existe el endpoint o no hay registros, conserva el mensaje limpio
+                }
+            })();
+        </script>
+    </th:block>
+
+</body>
+</html>
