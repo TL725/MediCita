@@ -3,6 +3,7 @@ package com.medicita.medicita.controller;
 import com.medicita.medicita.dto.AgendarCitaRequest;
 import com.medicita.medicita.dto.CitaReprogramarRequest;
 import com.medicita.medicita.dto.CitaResponse;
+import com.medicita.medicita.exception.AccesoDenegadoException;
 import com.medicita.medicita.service.CitaService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -29,6 +30,9 @@ public class CitaController {
     public ResponseEntity<CitaResponse> agendar(
             @Valid @RequestBody AgendarCitaRequest request,
             Authentication authentication) {
+        if (authentication == null || authentication.getName() == null) {
+            throw new AccesoDenegadoException("Debes iniciar sesión para agendar una cita");
+        }
         CitaResponse respuesta = citaService.agendar(authentication.getName(), request);
         return ResponseEntity.status(HttpStatus.CREATED).body(respuesta);
     }

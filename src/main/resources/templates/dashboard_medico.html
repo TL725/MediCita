@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/medico :: plantilla(~{::#css}, ~{::#content}, ~{::#js})}">
+<head>
+    <th:block id="css">
+        <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    </th:block>
+</head>
+<body>
+
+    <th:block id="content">
+
+        <header>
+            <div class="titulo">
+                <h1>¡Bienvenido, Médico!</h1>
+                <p>Resumen de tu agenda, pacientes y consultas</p>
+            </div>
+
+            <div class="derecha">
+                <div class="logo">
+                    <span class="logo-icon">🩺</span>
+                    <div>
+                        <h4>Médico</h4>
+                        <p>Especialista</p>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <section class="tarjetas">
+            <div class="card">
+                <i class="fa-regular fa-calendar"></i>
+                <h2 id="mCitasHoy">0</h2>
+                <p>Citas programadas</p>
+            </div>
+
+            <div class="card">
+                <i class="fa-solid fa-users"></i>
+                <h2 id="mPacientes">0</h2>
+                <p>Mis pacientes</p>
+            </div>
+
+            <div class="card">
+                <i class="fa-solid fa-file-medical"></i>
+                <h2 id="mHistorias">0</h2>
+                <p>Historias clínicas</p>
+            </div>
+
+            <div class="card">
+                <i class="fa-solid fa-clock"></i>
+                <h2 id="mPendientes">0</h2>
+                <p>Citas pendientes</p>
+            </div>
+        </section>
+
+    </th:block>
+
+    <th:block id="js">
+        <script>
+            (async function () {
+                const token = localStorage.getItem('token');
+                if (!token) {
+                    window.location.href = '/login';
+                    return;
+                }
+
+                try {
+                    const res = await fetch('/api/medico/resumen', {
+                        headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' }
+                    });
+                    if (res.status === 401 || res.status === 403) {
+                        window.location.href = '/login';
+                        return;
+                    }
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data.citasProgramadas !== undefined) document.getElementById('mCitasHoy').textContent = data.citasProgramadas;
+                        if (data.pacientesAsignados !== undefined) document.getElementById('mPacientes').textContent = data.pacientesAsignados;
+                        if (data.historiasClinicas !== undefined) document.getElementById('mHistorias').textContent = data.historiasClinicas;
+                        if (data.citasPendientes !== undefined) document.getElementById('mPendientes').textContent = data.citasPendientes;
+                    }
+                } catch (e) {}
+            })();
+        </script>
+    </th:block>
+
+</body>
+</html>

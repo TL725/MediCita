@@ -8,6 +8,7 @@ import com.medicita.medicita.entity.Persona;
 import com.medicita.medicita.entity.Rol;
 import com.medicita.medicita.entity.Usuario;
 import com.medicita.medicita.exception.ConflictoException;
+import com.medicita.medicita.exception.RecursoNoEncontradoException;
 import com.medicita.medicita.repository.EspecialidadRepository;
 import com.medicita.medicita.repository.MedicoRepository;
 import com.medicita.medicita.repository.PersonaRepository;
@@ -53,38 +54,42 @@ public class MedicoService {
     @Transactional
     public MedicoResponse crear(MedicoRequest request) {
 
+        String correoLimpio = request.correo().trim().toLowerCase();
+        String documentoLimpio = request.numeroDocumento().trim();
+        String usuarioLimpio = request.nombreUsuario().trim();
+
         // PASO 1: revisar repetidos
-        if (personaRepository.existsByCorreo(request.correo())) {
+        if (personaRepository.existsByCorreo(correoLimpio)) {
             throw new ConflictoException("El correo ya está registrado");
         }
-        if (personaRepository.existsByNumeroDocumento(request.numeroDocumento())) {
+        if (personaRepository.existsByNumeroDocumento(documentoLimpio)) {
             throw new ConflictoException("El número de documento ya está registrado");
         }
-        if (usuarioRepository.existsByNombreUsuario(request.nombreUsuario())) {
+        if (usuarioRepository.existsByNombreUsuario(usuarioLimpio)) {
             throw new ConflictoException("El nombre de usuario ya está en uso");
         }
 
         // PASO 2: buscar la especialidad y el rol MEDICO
         Especialidad especialidad = especialidadRepository.findById(request.idEspecialidad())
-                .orElseThrow(() -> new ConflictoException("La especialidad no existe"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("La especialidad no existe"));
         Rol rolMedico = rolRepository.findByNombreRol("MEDICO")
                 .orElseThrow(() -> new IllegalStateException(
                         "Error de configuración: no existe el rol MEDICO"));
 
         // PASO 3: guardar la Persona
         Persona persona = new Persona();
-        persona.setNombre(request.nombre());
-        persona.setTipoDocumento(request.tipoDocumento());
-        persona.setNumeroDocumento(request.numeroDocumento());
-        persona.setCorreo(request.correo());
-        persona.setCelular(request.celular());
+        persona.setNombre(request.nombre().trim());
+        persona.setTipoDocumento(request.tipoDocumento().trim());
+        persona.setNumeroDocumento(documentoLimpio);
+        persona.setCorreo(correoLimpio);
+        persona.setCelular(request.celular().trim());
         persona = personaRepository.save(persona);
 
         // PASO 4: guardar el Usuario (contraseña cifrada)
         Usuario usuario = new Usuario();
         usuario.setPersona(persona);
         usuario.setRol(rolMedico);
-        usuario.setNombreUsuario(request.nombreUsuario());
+        usuario.setNombreUsuario(usuarioLimpio);
         usuario.setPassword(passwordEncoder.encode(request.password()));
         usuarioRepository.save(usuario);
 
@@ -92,7 +97,7 @@ public class MedicoService {
         Medico medico = new Medico();
         medico.setPersona(persona);
         medico.setEspecialidad(especialidad);
-        medico.setTarjetaProfesional(request.tarjetaProfesional());
+        medico.setTarjetaProfesional(request.tarjetaProfesional().trim());
         medico = medicoRepository.save(medico);
 
         return new MedicoResponse(medico.getId(), persona.getNombre(), persona.getCorreo(),

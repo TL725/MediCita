@@ -4,6 +4,7 @@ import com.medicita.medicita.dto.AgendarCitaRequest;
 import com.medicita.medicita.dto.CitaReprogramarRequest;
 import com.medicita.medicita.dto.CitaResponse;
 import com.medicita.medicita.entity.Cita;
+import com.medicita.medicita.entity.EstadoCita;
 import com.medicita.medicita.entity.Medico;
 import com.medicita.medicita.entity.Paciente;
 import com.medicita.medicita.entity.Usuario;
@@ -16,8 +17,10 @@ import com.medicita.medicita.repository.MedicoRepository;
 import com.medicita.medicita.repository.PacienteRepository;
 import com.medicita.medicita.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 
@@ -63,13 +66,14 @@ public class CitaService {
             throw new ConflictoException("Ya tienes una cita a esa hora");
         }
 
-        // 7) Armar y guardar (el estado nace PENDIENTE en la entidad)
+        // 7) Armar y guardar
         Cita cita = new Cita();
         cita.setPaciente(paciente);
         cita.setMedico(medico);
         cita.setFecha(request.getFecha());
         cita.setHora(request.getHora());
-        cita.setMotivo(request.getMotivo());
+        cita.setMotivo(request.getMotivo().trim());
+        cita.setEstado(EstadoCita.PENDIENTE);
         Cita guardada = citaRepository.save(cita);
 
         // 8) Devolver solo lo que el cliente necesita ver
@@ -140,5 +144,37 @@ public class CitaService {
                 medico.getId(),
                 medico.getPersona().getNombre(),
                 medico.getEspecialidad().getNombre());
+    }
+
+    @Transactional
+
+    public Cita cancelar(Long idCita, String nombreUsuario, boolean esAdmin) {
+        Cita cita = citaRepository.findById(idCita)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "La cita no existe"));
+
+        if (!esAdmin) {
+            Usuario usuario = usuarioRepository.findByNombreUsuario(nombreUsuario)
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.UNAUTHORIZED, "Usuario no encontrado"));
+
+            Paciente paciente = pacienteRepository
+                    .findByPersonaId(usuario.getPersona().getId())
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.FORBIDDEN, "No eres un paciente"));
+
+            if (!cita.getPaciente().getId().equals(paciente.getId())) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN, "Solo puedes cancelar tus propias citas");
+            }
+        }
+
+        if (cita.getEstado() != EstadoCita.PENDIENTE) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Solo se pueden cancelar citas pendientes");
+        }
+
+        cita.setEstado(EstadoCita.CANCELADA);
+        return citaRepository.save(cita);
     }
 }
