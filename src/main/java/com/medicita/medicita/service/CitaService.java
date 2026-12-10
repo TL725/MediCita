@@ -22,6 +22,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import com.medicita.medicita.dto.CitaAdminResponse;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -194,6 +195,21 @@ public class CitaService {
                         cita.getMotivo(),
                         cita.getEstado().name(),
                         cita.getMedico().getId(),
+                        cita.getMedico().getPersona().getNombre(),
+                        cita.getMedico().getEspecialidad().getNombre()))
+                .toList();
+    }
+
+        @Transactional(readOnly = true)
+        public List<CitaAdminResponse> listarTodas() {
+        return citaRepository.findAll().stream()
+                .map(cita -> new CitaAdminResponse(
+                        cita.getId(),
+                        cita.getFecha(),
+                        cita.getHora(),
+                        cita.getMotivo(),
+                        cita.getEstado().name(),
+                        cita.getPaciente().getPersona().getNombre(),
                         cita.getMedico().getPersona().getNombre(),
                         cita.getMedico().getEspecialidad().getNombre()))
                 .toList();
