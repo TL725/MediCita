@@ -26,4 +26,10 @@ public class PacienteController {
             @Valid @RequestBody PacienteEditarRequest request) {
         return service.editar(id, request);
     }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    public void eliminar(@PathVariable Long id) {
+        service.eliminar(id);
+    }
 }
