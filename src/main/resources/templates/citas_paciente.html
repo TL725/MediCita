@@ -30,6 +30,9 @@
             </div>
         </header>
 
+        <!-- Mensajes de éxito o error -->
+        <div id="msgCita" style="display:none; margin-top:20px; padding:10px; border-radius:8px;"></div>
+
         <!-- Espacio de citas (queda vacío cuando no hay citas asignadas) -->
         <section class="panel-citas-vacio">
             <div id="contenedorCitas"></div>
@@ -54,53 +57,62 @@
                 }
 
                 const contenedor = document.getElementById('contenedorCitas');
+                const caja = document.getElementById('msgCita');
+                const auth = {
+                    'Authorization': 'Bearer ' + token,
+                    'Accept': 'application/json'
+                };
+                let citas = [];
 
-                try {
-                    const respuesta = await fetch('/api/paciente/citas', {
-                        method: 'GET',
-                        headers: {
-                            'Authorization': 'Bearer ' + token,
-                            'Accept': 'application/json'
-                        }
-                    });
+                // Convierte cualquier texto en texto inofensivo (evita código malicioso)
+                function seguro(texto) {
+                    const div = document.createElement('div');
+                    div.textContent = texto;
+                    return div.innerHTML;
+                }
 
-                    if (respuesta.status === 401 || respuesta.status === 403) {
-                        window.location.href = '/login';
-                        return;
-                    }
+                function mensaje(texto, esError) {
+                    caja.textContent = texto;
+                    caja.style.display = 'block';
+                    caja.style.background = esError ? '#fee2e2' : '#dcfce7';
+                    caja.style.color = esError ? '#991b1b' : '#166534';
+                }
 
-                    if (!respuesta.ok) {
-                        contenedor.innerHTML = '';
-                        return;
-                    }
-
-                    const citas = await respuesta.json();
-
-                    if (!Array.isArray(citas) || citas.length === 0) {
+                function renderizar(lista) {
+                    if (!Array.isArray(lista) || lista.length === 0) {
                         contenedor.innerHTML = '';
                         return;
                     }
 
                     let filas = '';
-                    citas.forEach((cita) => {
-                        const especialista = cita.especialista ?? cita.nombreEspecialista ?? 'Especialista';
-                        const especialidad = cita.especialidad ?? cita.nombreEspecialidad ?? '-';
+                    lista.forEach((cita) => {
+                        const especialista = cita.nombreMedico ?? 'Especialista';
+                        const especialidad = cita.especialidad ?? '-';
                         const fecha = cita.fecha ?? '-';
                         const hora = cita.hora ?? '-';
                         const estadoRaw = cita.estado ?? 'Pendiente';
                         const estadoFormateado = estadoRaw.charAt(0).toUpperCase() + estadoRaw.slice(1).toLowerCase();
 
+                        // Solo las citas pendientes se pueden cancelar
+                        const acciones = estadoRaw === 'PENDIENTE'
+                            ? `<button type="button" class="btn-cancelar-cita" data-id="${cita.id}"
+                                       style="background: #fee2e2; color: #991b1b; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
+                                   Cancelar
+                               </button>`
+                            : '';
+
                         filas += `
                             <tr style="border-bottom: 1px solid #eee;">
-                                <td style="padding: 12px;">${especialista}</td>
-                                <td style="padding: 12px;">${especialidad}</td>
-                                <td style="padding: 12px;">${fecha}</td>
-                                <td style="padding: 12px;">${hora}</td>
+                                <td style="padding: 12px;">${seguro(especialista)}</td>
+                                <td style="padding: 12px;">${seguro(especialidad)}</td>
+                                <td style="padding: 12px;">${seguro(fecha)}</td>
+                                <td style="padding: 12px;">${seguro(hora)}</td>
                                 <td style="padding: 12px;">
                                     <span style="background: #e0f2fe; color: #0369a1; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem;">
-                                        ${estadoFormateado}
+                                        ${seguro(estadoFormateado)}
                                     </span>
                                 </td>
+                                <td style="padding: 12px;">${acciones}</td>
                             </tr>
                         `;
                     });
@@ -114,6 +126,7 @@
                                     <th style="padding: 12px;">Fecha</th>
                                     <th style="padding: 12px;">Hora</th>
                                     <th style="padding: 12px;">Estado</th>
+                                    <th style="padding: 12px;">Acciones</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -121,9 +134,61 @@
                             </tbody>
                         </table>
                     `;
-                } catch (e) {
-                    contenedor.innerHTML = '';
                 }
+
+                // Pide la lista al servidor y la dibuja
+                async function cargar() {
+                    try {
+                        const respuesta = await fetch('/api/paciente/citas', {
+                            method: 'GET',
+                            headers: auth
+                        });
+
+                        if (respuesta.status === 401 || respuesta.status === 403) {
+                            window.location.href = '/login';
+                            return;
+                        }
+
+                        if (!respuesta.ok) {
+                            contenedor.innerHTML = '';
+                            return;
+                        }
+
+                        citas = await respuesta.json();
+                        renderizar(citas);
+                    } catch (e) {
+                        contenedor.innerHTML = '';
+                    }
+                }
+
+                // Cancelar una cita: PATCH /api/citas/{id}/cancelar
+                async function cancelar(id) {
+                    try {
+                        const res = await fetch('/api/citas/' + id + '/cancelar', {
+                            method: 'PATCH',
+                            headers: auth
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (!res.ok) {
+                            mensaje(data.mensaje || 'No se pudo cancelar la cita.', true);
+                            return;
+                        }
+                        mensaje('Cita cancelada.', false);
+                        await cargar();
+                    } catch (e) {
+                        mensaje('No fue posible conectar con el servidor.', true);
+                    }
+                }
+
+                contenedor.addEventListener('click', (e) => {
+                    if (!e.target.classList.contains('btn-cancelar-cita')) return;
+                    const id = e.target.dataset.id;
+                    if (confirm('¿Seguro que quieres cancelar esta cita?')) {
+                        cancelar(id);
+                    }
+                });
+
+                await cargar();
             })();
         </script>
     </th:block>
