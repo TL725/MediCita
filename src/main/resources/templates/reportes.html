@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Reportes de Citas - MediCita</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">Reporte de Citas</h2>
+        <button type="button" id="btnDescargarPdf" class="btn btn-danger">
+            Descargar PDF
+        </button>
+    </div>
+
+    <div id="alertaError" class="alert alert-danger d-none" role="alert"></div>
+
+    <form id="formFiltros" class="card card-body mb-4 shadow-sm">
+        <div class="row g-3">
+            <div class="col-md-2">
+                <label class="form-label">Desde</label>
+                <input type="date" id="desde" name="desde" class="form-control">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Hasta</label>
+                <input type="date" id="hasta" name="hasta" class="form-control">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Médico</label>
+                <select id="idMedico" name="idMedico" class="form-select">
+                    <option value="">Todos</option>
+                    <option th:each="m : ${medicos}"
+                            th:value="${m.id}"
+                            th:text="${m.persona.nombre}">
+                    </option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Especialidad</label>
+                <select id="idEspecialidad" name="idEspecialidad" class="form-select">
+                    <option value="">Todas</option>
+                    <option th:each="e : ${especialidades}"
+                            th:value="${e.id}"
+                            th:text="${e.nombre}">
+                    </option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Estado</label>
+                <select id="estado" name="estado" class="form-select">
+                    <option value="">Todos</option>
+                    <option th:each="est : ${estados}"
+                            th:value="${est}"
+                            th:text="${est}">
+                    </option>
+                </select>
+            </div>
+        </div>
+        <div class="mt-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Filtrar</button>
+            <button type="button" id="btnLimpiar" class="btn btn-outline-secondary">Limpiar</button>
+        </div>
+    </form>
+
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-striped table-hover mb-0">
+                <thead class="table-dark">
+                <tr>
+                    <th>ID</th>
+                    <th>Fecha</th>
+                    <th>Hora</th>
+                    <th>Estado</th>
+                    <th>Paciente</th>
+                    <th>Médico</th>
+                    <th>Especialidad</th>
+                </tr>
+                </thead>
+                <tbody id="cuerpoTabla">
+                <tr>
+                    <td colspan="7" class="text-center py-3 text-muted">Cargando citas...</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const token = localStorage.getItem('token');
+    const rol = localStorage.getItem('rol');
+    if (!token) {
+        window.location.href = '/login';
+    } else if (rol === 'PACIENTE') {
+        window.location.href = '/dashboard_paciente';
+    }
+
+    const alertaError = document.getElementById('alertaError');
+    const cuerpoTabla = document.getElementById('cuerpoTabla');
+
+    function mostrarError(msg) {
+        alertaError.textContent = msg;
+        alertaError.classList.remove('d-none');
+    }
+
+    function ocultarError() {
+        alertaError.classList.add('d-none');
+    }
+
+    function construirQueryParams() {
+        const params = new URLSearchParams();
+        const desde = document.getElementById('desde').value;
+        const hasta = document.getElementById('hasta').value;
+        const idMedico = document.getElementById('idMedico').value;
+        const idEspecialidad = document.getElementById('idEspecialidad').value;
+        const estado = document.getElementById('estado').value;
+
+        if (desde) params.append('desde', desde);
+        if (hasta) params.append('hasta', hasta);
+        if (idMedico) params.append('idMedico', idMedico);
+        if (idEspecialidad) params.append('idEspecialidad', idEspecialidad);
+        if (estado) params.append('estado', estado);
+
+        const qs = params.toString();
+        return qs ? `?${qs}` : '';
+    }
+
+    async function cargarReportes() {
+        ocultarError();
+        try {
+            const resp = await fetch(`/api/reportes/citas${construirQueryParams()}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (resp.status === 401) {
+                window.location.href = '/login';
+                return;
+            }
+
+            const data = await resp.json();
+            if (!resp.ok) {
+                mostrarError(data.mensaje || data.message || 'No se pudo cargar el reporte.');
+                return;
+            }
+
+            if (!Array.isArray(data) || data.length === 0) {
+                cuerpoTabla.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="text-center py-3 text-muted">No hay citas con los filtros seleccionados.</td>
+                    </tr>`;
+                return;
+            }
+
+            cuerpoTabla.innerHTML = data.map(c => `
+                <tr>
+                    <td>${c.id ?? ''}</td>
+                    <td>${c.fecha ?? ''}</td>
+                    <td>${c.hora ?? ''}</td>
+                    <td>${c.estado ?? ''}</td>
+                    <td>${c.nombrePaciente ?? ''}</td>
+                    <td>${c.nombreMedico ?? ''}</td>
+                    <td>${c.especialidad ?? ''}</td>
+                </tr>
+            `).join('');
+        } catch (err) {
+            mostrarError('Error de conexión al consultar los reportes.');
+        }
+    }
+
+    document.getElementById('formFiltros').addEventListener('submit', (e) => {
+        e.preventDefault();
+        cargarReportes();
+    });
+
+    document.getElementById('btnLimpiar').addEventListener('click', () => {
+        document.getElementById('formFiltros').reset();
+        cargarReportes();
+    });
+
+    document.getElementById('btnDescargarPdf').addEventListener('click', async () => {
+        ocultarError();
+        try {
+            const resp = await fetch(`/api/reportes/citas/pdf${construirQueryParams()}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (!resp.ok) {
+                mostrarError('No se pudo generar o descargar el PDF.');
+                return;
+            }
+
+            const blob = await resp.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'reporte-citas.pdf';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            window.URL.revokeObjectURL(url);
+        } catch (err) {
+            mostrarError('Error de conexión al descargar el PDF.');
+        }
+    });
+
+    cargarReportes();
+</script>
+</body>
+</html>

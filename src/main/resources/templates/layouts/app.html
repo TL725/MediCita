@@ -29,10 +29,25 @@
                 </a>
             </li>
             <li>
-                <a th:href="@{/citas}">
+                <a href="#submenuCitasAdmin" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="submenuCitasAdmin">
                     <i class="fa-regular fa-calendar"></i>
                     <span>Citas</span>
+                    <i class="fa-solid fa-chevron-down ms-auto" style="font-size: 0.75rem;"></i>
                 </a>
+                <ul class="collapse list-unstyled ps-4 mt-1" id="submenuCitasAdmin">
+                    <li>
+                        <a th:href="@{/citas}">
+                            <i class="fa-regular fa-calendar-check"></i>
+                            <span>Ver citas</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a th:href="@{/reportes}">
+                            <i class="fa-solid fa-filter"></i>
+                            <span>Reportes citas</span>
+                        </a>
+                    </li>
+                </ul>
             </li>
             <li>
                 <a th:href="@{/usuarios}">

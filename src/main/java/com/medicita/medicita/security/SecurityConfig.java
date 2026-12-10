@@ -34,11 +34,12 @@ public class SecurityConfig {
                 .requestMatchers("/", "/*.html", "/css/**", "/js/**",
                                  "/img/**", "/images/**", "/favicon.ico").permitAll()
                 .requestMatchers("/", "/login", "/registro", "/dashboard", "/dashboard_paciente",
-                                "/citas", "/citas_paciente", "/agendar_cita", "/buscar_especialista",
-                                "/historia_clinica_paciente", "/perfil_paciente", "/configuracion_paciente",
-                                "/dashboard_medico", "/citas_medico", "/pacientes_medico", "/historias_clinicas_medico",
-                                "/perfil_medico", "/usuarios", "/pacientes", "/especialistas", "/especialidades",
-                                "/historia_clinica", "/configuracion", "/prueba", "/prueba_paciente", "/imagenes/**").permitAll()
+                                 "/citas", "/citas_paciente", "/agendar_cita", "/buscar_especialista",
+                                 "/historia_clinica_paciente", "/perfil_paciente", "/configuracion_paciente",
+                                 "/dashboard_medico", "/citas_medico", "/pacientes_medico", "/historias_clinicas_medico",
+                                 "/perfil_medico", "/usuarios", "/pacientes", "/especialistas", "/especialidades",
+                                 "/historia_clinica", "/configuracion", "/reportes", "/reportes/pdf",
+                                 "/prueba", "/prueba_paciente", "/imagenes/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/admin/medicos").hasAnyRole("ADMIN", "PACIENTE")
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/medico/**").hasRole("MEDICO")
