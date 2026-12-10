@@ -29,6 +29,17 @@
             </div>
         </header>
 
+            <div id="msgEspecialista" style="display:none; margin-top:20px; padding:10px; border-radius:8px;"></div>
+            <form id="formEditarMedico" style="display:none; margin-top:20px; flex-wrap:wrap; gap:10px;">
+                <input id="edNombre" placeholder="Nombre" required style="padding:10px;">
+                <input id="edCorreo" type="email" placeholder="Correo" required style="padding:10px;">
+                <input id="edCelular" placeholder="Celular" required style="padding:10px;">
+                <input id="edTarjeta" placeholder="Tarjeta profesional" required style="padding:10px;">
+                <select id="edEspecialidad" required style="padding:10px;"></select>
+                <button type="submit">Guardar</button>
+                <button type="button" id="btnCancelarEdicion">Cancelar</button>
+            </form>
+
         <section style="margin-top: 30px; background: #fff; padding: 25px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); min-height: 200px;">
             <div id="tablaEspecialistasAdmin"></div>
         </section>
@@ -57,6 +68,10 @@
                             <td style="padding: 12px;">${m.especialidad ?? m.nombreEspecialidad ?? '-'}</td>
                             <td style="padding: 12px;">${m.correo ?? m.email ?? '-'}</td>
                             <td style="padding: 12px;">${m.telefono ?? m.celular ?? '-'}</td>
+                            <td style="padding: 12px;">
+                                <button type="button" class="btn-editar" data-id="${m.id}">Editar</button>
+                                <button type="button" class="btn-eliminar" data-id="${m.id}">Eliminar</button>
+                            </td>
                         </tr>
                     `).join('');
 
@@ -68,12 +83,92 @@
                                     <th style="padding:12px;">Especialidad</th>
                                     <th style="padding:12px;">Correo</th>
                                     <th style="padding:12px;">Teléfono</th>
+                                    <th style="padding:12px;">Acciones</th>
                                 </tr>
                             </thead>
                             <tbody>${filas}</tbody>
                         </table>
                     `;
                 }
+
+                const auth = { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' };
+                const form = document.getElementById('formEditarMedico');
+                const campo = id => document.getElementById(id);
+                let idEditando = null;
+
+                function mensaje(texto, esError) {
+                    const caja = campo('msgEspecialista');
+                    caja.textContent = texto;
+                    caja.style.display = 'block';
+                    caja.style.background = esError ? '#fee2e2' : '#dcfce7';
+                    caja.style.color = esError ? '#991b1b' : '#166534';
+                }
+
+                async function enviar(id, opciones) {
+                    try {
+                        const res = await fetch('/api/admin/medicos/' + id, { headers: auth, ...opciones });
+                        const data = await res.json().catch(() => ({}));
+                        if (!res.ok) {
+                            mensaje(data.mensaje || 'No se pudo hacer el cambio.', true);
+                            return;
+                        }
+                        mensaje('Cambio guardado.', false);
+                        form.style.display = 'none';
+                        const lista = await fetch('/api/admin/medicos', { headers: auth });
+                        especialistas = await lista.json();
+                        campo('buscarEspecialistaAdmin').value = '';
+                        renderizar(especialistas);
+                    } catch (err) {
+                        mensaje('No fue posible conectar con el servidor.', true);
+                    }
+                }
+
+                contenedor.addEventListener('click', async e => {
+                    const id = e.target.dataset.id;
+                    if (!id) return;
+                    const medico = especialistas.find(m => String(m.id) === id);
+
+                    if (e.target.classList.contains('btn-eliminar')) {
+                        if (confirm('¿Seguro que quieres eliminar a ' + medico.nombre + '?')) {
+                            enviar(id, { method: 'DELETE' });
+                        }
+                        return;
+                    }
+
+                    const res = await fetch('/api/admin/especialidades', { headers: auth });
+                    if (!res.ok) {
+                        mensaje('No se pudieron cargar las especialidades.', true);
+                        return;
+                    }
+                    const select = campo('edEspecialidad');
+                    select.innerHTML = '';
+                    (await res.json()).forEach(esp => {
+                        const actual = esp.nombre === medico.especialidad;
+                        select.add(new Option(esp.nombre, esp.id, actual, actual));
+                    });
+                    idEditando = id;
+                    campo('edNombre').value = medico.nombre;
+                    campo('edCorreo').value = medico.correo;
+                    campo('edCelular').value = medico.celular;
+                    campo('edTarjeta').value = medico.tarjetaProfesional;
+                    form.style.display = 'flex';
+                });
+
+                form.addEventListener('submit', e => {
+                    e.preventDefault();
+                    enviar(idEditando, {
+                        method: 'PUT',
+                        body: JSON.stringify({
+                            nombre: campo('edNombre').value.trim(),
+                            correo: campo('edCorreo').value.trim().toLowerCase(),
+                            celular: campo('edCelular').value.trim(),
+                            tarjetaProfesional: campo('edTarjeta').value.trim(),
+                            idEspecialidad: Number(campo('edEspecialidad').value)
+                        })
+                    });
+                });
+
+                campo('btnCancelarEdicion').addEventListener('click', () => form.style.display = 'none');
 
                 document.getElementById('buscarEspecialistaAdmin').addEventListener('input', e => {
                     const q = e.target.value.toLowerCase();
