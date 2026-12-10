@@ -23,6 +23,7 @@ public class UsuarioDetailsService implements UserDetailsService {
         return User.withUsername(usuario.getNombreUsuario())
                 .password(usuario.getPassword())
                 .authorities("ROLE_" + usuario.getRol().getNombreRol())
+                .disabled(!usuario.isActivo())
                 .build();
     }
 }

@@ -14,6 +14,7 @@ public interface MedicoRepository extends JpaRepository<Medico, Long> {
     @Query("""
             select new com.medicita.medicita.dto.MedicoResponse(
                 m.id, p.nombre, p.correo, u.nombreUsuario,
+                m.tarjetaProfesional, e.nombre)
                 m.tarjetaProfesional, e.nombre, p.celular)
             from Medico m
             join m.persona p

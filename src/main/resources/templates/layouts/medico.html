@@ -29,10 +29,25 @@
                 </a>
             </li>
             <li>
-                <a th:href="@{/citas_medico}">
+                <a href="#submenuMisCitas" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="submenuMisCitas">
                     <i class="fa-regular fa-calendar"></i>
                     <span>Mis citas</span>
+                    <i class="fa-solid fa-chevron-down ms-auto" style="font-size: 0.75rem;"></i>
                 </a>
+                <ul class="collapse list-unstyled ps-4 mt-1" id="submenuMisCitas">
+                    <li>
+                        <a th:href="@{/citas_medico}">
+                            <i class="fa-regular fa-calendar-check"></i>
+                            <span>Ver mis citas</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a th:href="@{/reportes}">
+                            <i class="fa-solid fa-filter"></i>
+                            <span>Reportes citas</span>
+                        </a>
+                    </li>
+                </ul>
             </li>
             <li>
                 <a th:href="@{/pacientes_medico}">
