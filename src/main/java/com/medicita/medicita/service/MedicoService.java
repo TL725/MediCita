@@ -17,6 +17,9 @@ import com.medicita.medicita.repository.UsuarioRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.medicita.medicita.repository.CitaRepository;
+import com.medicita.medicita.dto.MedicoEditarRequest;
+import com.medicita.medicita.exception.RecursoNoEncontradoException;
 
 import java.util.List;
 
@@ -29,19 +32,23 @@ public class MedicoService {
     private final RolRepository rolRepository;
     private final EspecialidadRepository especialidadRepository;
     private final PasswordEncoder passwordEncoder;
+    private final CitaRepository citaRepository;
 
     public MedicoService(PersonaRepository personaRepository,
-                         UsuarioRepository usuarioRepository,
-                         MedicoRepository medicoRepository,
-                         RolRepository rolRepository,
-                         EspecialidadRepository especialidadRepository,
-                         PasswordEncoder passwordEncoder) {
+            UsuarioRepository usuarioRepository,
+            MedicoRepository medicoRepository,
+            RolRepository rolRepository,
+            EspecialidadRepository especialidadRepository,
+            PasswordEncoder passwordEncoder,
+            CitaRepository citaRepository) {
+
         this.personaRepository = personaRepository;
         this.usuarioRepository = usuarioRepository;
         this.medicoRepository = medicoRepository;
         this.rolRepository = rolRepository;
         this.especialidadRepository = especialidadRepository;
         this.passwordEncoder = passwordEncoder;
+        this.citaRepository = citaRepository;
     }
 
     @Transactional
@@ -94,11 +101,53 @@ public class MedicoService {
         medico = medicoRepository.save(medico);
 
         return new MedicoResponse(medico.getId(), persona.getNombre(), persona.getCorreo(),
-                usuario.getNombreUsuario(), medico.getTarjetaProfesional(), especialidad.getNombre());
+                usuario.getNombreUsuario(), medico.getTarjetaProfesional(), especialidad.getNombre(), persona.getCelular());
     }
 
     @Transactional(readOnly = true)
     public List<MedicoResponse> listar() {
         return medicoRepository.listarConEspecialidad();
+    }
+
+    @Transactional
+    public MedicoResponse editar(Long id, MedicoEditarRequest request) {
+        Medico medico = medicoRepository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Médico no encontrado"));
+        Persona persona = medico.getPersona();
+
+        if (personaRepository.existsByCorreoAndIdNot(request.correo(), persona.getId())) {
+            throw new ConflictoException("El correo ya está registrado");
+        }
+        Especialidad especialidad = especialidadRepository.findById(request.idEspecialidad())
+                .orElseThrow(() -> new RecursoNoEncontradoException("La especialidad no existe"));
+
+        persona.setNombre(request.nombre());
+        persona.setCorreo(request.correo());
+        persona.setCelular(request.celular());
+        personaRepository.save(persona);
+
+        medico.setTarjetaProfesional(request.tarjetaProfesional());
+        medico.setEspecialidad(especialidad);
+        medico = medicoRepository.save(medico);
+
+        return new MedicoResponse(medico.getId(), persona.getNombre(), persona.getCorreo(),
+                null, medico.getTarjetaProfesional(), especialidad.getNombre(), persona.getCelular());
+    }
+
+    @Transactional
+    public void eliminar(Long id) {
+        Medico medico = medicoRepository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Médico no encontrado"));
+
+        if (!citaRepository.findByMedicoId(id).isEmpty()) {
+            throw new ConflictoException("No se puede eliminar: el médico tiene citas asociadas");
+        }
+
+        Persona persona = medico.getPersona();
+        List<Usuario> usuarios = usuarioRepository.findByPersonaId(persona.getId());
+
+        medicoRepository.delete(medico);
+        usuarioRepository.deleteAll(usuarios);
+        personaRepository.delete(persona);
     }
 }

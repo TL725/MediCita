@@ -30,6 +30,20 @@
         </header>
 
         <section style="margin-top: 30px; background: #fff; padding: 25px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); min-height: 200px;">
+
+            <!-- Mensaje de resultado -->
+            <div id="mensajeUsuarios" style="display: none; padding: 10px 14px; border-radius: 8px; margin-bottom: 15px; font-size: 0.95rem;"></div>
+
+            <!-- Formulario para editar -->
+            <div id="formEditarUsuario" style="display: none; background: #f8f9fa; border: 1px solid #eee; border-radius: 10px; padding: 15px; margin-bottom: 20px;">
+                <h4 style="margin: 0 0 10px 0;">Editar usuario</h4>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                    <input type="text" id="nuevoNombreUsuario" placeholder="Nombre de usuario" style="padding: 8px; border: 1px solid #ccc; border-radius: 6px; min-width: 220px;">
+                    <button type="button" id="btnGuardarUsuario" style="background: #0369a1; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer;">Guardar</button>
+                    <button type="button" id="btnCerrarUsuario" style="background: #e5e7eb; color: #111; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer;">Cerrar</button>
+                </div>
+            </div>
+
             <div id="tablaUsuarios"></div>
         </section>
     </th:block>
@@ -44,7 +58,24 @@
                 }
 
                 const contenedor = document.getElementById('tablaUsuarios');
+                const mensaje = document.getElementById('mensajeUsuarios');
+                const formEditar = document.getElementById('formEditarUsuario');
+                const inputNombre = document.getElementById('nuevoNombreUsuario');
                 let usuarios = [];
+                let usuarioEnEdicion = null;
+
+                function seguro(valor) {
+                    const div = document.createElement('div');
+                    div.textContent = valor ?? '';
+                    return div.innerHTML;
+                }
+
+                function mostrarMensaje(texto, esExito) {
+                    mensaje.textContent = texto;
+                    mensaje.style.display = 'block';
+                    mensaje.style.background = esExito ? '#dcfce7' : '#fee2e2';
+                    mensaje.style.color = esExito ? '#166534' : '#991b1b';
+                }
 
                 function renderizar(lista) {
                     if (!Array.isArray(lista) || lista.length === 0) {
@@ -53,10 +84,16 @@
                     }
                     const filas = lista.map(u => `
                         <tr style="border-bottom: 1px solid #eee;">
-                            <td style="padding: 12px;">${u.id ?? '-'}</td>
-                            <td style="padding: 12px;">${u.nombreUsuario ?? u.nombre_usuario ?? u.usuario ?? '-'}</td>
-                            <td style="padding: 12px;">${u.correo ?? u.email ?? '-'}</td>
-                            <td style="padding: 12px;">${u.rol ?? u.nombreRol ?? u.idRol ?? '-'}</td>
+                            <td style="padding: 12px;">${seguro(u.id ?? '-')}</td>
+                            <td style="padding: 12px;">${seguro(u.nombreUsuario ?? u.nombre_usuario ?? u.usuario ?? '-')}</td>
+                            <td style="padding: 12px;">${seguro(u.nombre ?? '-')}</td>
+                            <td style="padding: 12px;">${seguro(u.rol ?? u.nombreRol ?? '-')}</td>
+                            <td style="padding: 12px;">
+                                <button type="button" data-accion="editar" data-id="${seguro(u.id)}"
+                                    style="background: #0369a1; color: #fff; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; margin-right: 5px;">Editar</button>
+                                <button type="button" data-accion="eliminar" data-id="${seguro(u.id)}"
+                                    style="background: #dc2626; color: #fff; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer;">Eliminar</button>
+                            </td>
                         </tr>
                     `).join('');
 
@@ -66,8 +103,9 @@
                                 <tr style="border-bottom:2px solid #eee; background:#f8f9fa;">
                                     <th style="padding:12px;">ID</th>
                                     <th style="padding:12px;">Usuario</th>
-                                    <th style="padding:12px;">Correo</th>
+                                    <th style="padding:12px;">Nombre</th>
                                     <th style="padding:12px;">Rol</th>
+                                    <th style="padding:12px;">Acciones</th>
                                 </tr>
                             </thead>
                             <tbody>${filas}</tbody>
@@ -75,25 +113,117 @@
                     `;
                 }
 
-                document.getElementById('buscarUsuario').addEventListener('input', e => {
-                    const q = e.target.value.toLowerCase();
+                function aplicarFiltro() {
+                    const q = document.getElementById('buscarUsuario').value.toLowerCase();
                     renderizar(usuarios.filter(item => JSON.stringify(item).toLowerCase().includes(q)));
-                });
+                }
 
-                try {
-                    const res = await fetch('/api/admin/usuarios', {
-                        headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' }
-                    });
-                    if (res.status === 401 || res.status === 403) {
-                        window.location.href = '/login';
+                async function cargarUsuarios() {
+                    try {
+                        const res = await fetch('/api/admin/usuarios', {
+                            headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' }
+                        });
+                        if (res.status === 401 || res.status === 403) {
+                            window.location.href = '/login';
+                            return;
+                        }
+                        if (res.ok) {
+                            const data = await res.json();
+                            usuarios = Array.isArray(data) ? data : [];
+                            aplicarFiltro();
+                        }
+                    } catch (e) {}
+                }
+
+                function abrirEditar(id) {
+                    const u = usuarios.find(item => String(item.id) === String(id));
+                    if (!u) {
                         return;
                     }
-                    if (res.ok) {
-                        const data = await res.json();
-                        usuarios = Array.isArray(data) ? data : [];
-                        renderizar(usuarios);
+                    usuarioEnEdicion = u.id;
+                    inputNombre.value = u.nombreUsuario ?? '';
+                    formEditar.style.display = 'block';
+                    formEditar.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+
+                function cerrarEditar() {
+                    usuarioEnEdicion = null;
+                    formEditar.style.display = 'none';
+                }
+
+                async function guardarUsuario() {
+                    if (usuarioEnEdicion === null) {
+                        return;
                     }
-                } catch (e) {}
+                    if (!inputNombre.value.trim()) {
+                        mostrarMensaje('El nombre de usuario es obligatorio', false);
+                        return;
+                    }
+                    try {
+                        const res = await fetch('/api/admin/usuarios/' + usuarioEnEdicion, {
+                            method: 'PUT',
+                            headers: {
+                                'Authorization': 'Bearer ' + token,
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json'
+                            },
+                            body: JSON.stringify({ nombreUsuario: inputNombre.value.trim() })
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (res.ok) {
+                            mostrarMensaje('Usuario actualizado correctamente', true);
+                            cerrarEditar();
+                            await cargarUsuarios();
+                        } else {
+                            mostrarMensaje(data.mensaje || 'No se pudo actualizar el usuario', false);
+                        }
+                    } catch (e) {
+                        mostrarMensaje('Error de conexión', false);
+                    }
+                }
+
+                async function eliminarUsuario(id) {
+                    if (!confirm('¿Seguro que deseas eliminar este usuario?')) {
+                        return;
+                    }
+                    try {
+                        const res = await fetch('/api/admin/usuarios/' + id, {
+                            method: 'DELETE',
+                            headers: {
+                                'Authorization': 'Bearer ' + token,
+                                'Accept': 'application/json'
+                            }
+                        });
+                        if (res.ok) {
+                            mostrarMensaje('Usuario eliminado correctamente', true);
+                            cerrarEditar();
+                            await cargarUsuarios();
+                        } else {
+                            const data = await res.json().catch(() => ({}));
+                            mostrarMensaje(data.mensaje || 'No se pudo eliminar el usuario', false);
+                        }
+                    } catch (e) {
+                        mostrarMensaje('Error de conexión', false);
+                    }
+                }
+
+                contenedor.addEventListener('click', function (e) {
+                    const boton = e.target.closest('button[data-accion]');
+                    if (!boton) {
+                        return;
+                    }
+                    if (boton.dataset.accion === 'editar') {
+                        abrirEditar(boton.dataset.id);
+                    } else if (boton.dataset.accion === 'eliminar') {
+                        eliminarUsuario(boton.dataset.id);
+                    }
+                });
+
+                document.getElementById('btnGuardarUsuario').addEventListener('click', guardarUsuario);
+                document.getElementById('btnCerrarUsuario').addEventListener('click', cerrarEditar);
+                document.getElementById('buscarUsuario').addEventListener('input', aplicarFiltro);
+
+                await cargarUsuarios();
             })();
         </script>
     </th:block>
