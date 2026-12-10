@@ -29,6 +29,18 @@
             </div>
         </header>
 
+        <div id="msgPaciente" style="display:none; margin-top:20px; padding:10px; border-radius:8px;"></div>
+        <form id="formEditarPaciente" style="display:none; margin-top:20px; flex-wrap:wrap; gap:10px;">
+            <label>Nombre <input id="edNombre" type="text" required style="padding:10px;"></label>
+            <label>Correo <input id="edCorreo" type="email" required style="padding:10px;"></label>
+            <label>Celular <input id="edCelular" type="text" required style="padding:10px;"></label>
+            <label>Fecha de nacimiento <input id="edFecha" type="date" required style="padding:10px;"></label>
+            <label>Dirección <input id="edDireccion" type="text" required style="padding:10px;"></label>
+            <label>Género <input id="edGenero" type="text" required style="padding:10px;"></label>
+            <button type="submit">Guardar</button>
+            <button type="button" id="btnCancelarEdicion">Cancelar</button>
+        </form>
+
         <section style="margin-top: 30px; background: #fff; padding: 25px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); min-height: 200px;">
             <div id="tablaPacientesAdmin"></div>
         </section>
@@ -46,6 +58,12 @@
                 const contenedor = document.getElementById('tablaPacientesAdmin');
                 let pacientes = [];
 
+                function seguro(texto) {
+                    const caja = document.createElement('div');
+                    caja.textContent = texto;
+                    return caja.innerHTML;
+                }
+
                 function renderizar(lista) {
                     if (!Array.isArray(lista) || lista.length === 0) {
                         contenedor.innerHTML = '';
@@ -53,10 +71,14 @@
                     }
                     const filas = lista.map(p => `
                         <tr style="border-bottom: 1px solid #eee;">
-                            <td style="padding: 12px;">${p.nombre ?? p.nombreCompleto ?? '-'}</td>
-                            <td style="padding: 12px;">${p.documento ?? p.numeroDocumento ?? '-'}</td>
-                            <td style="padding: 12px;">${p.telefono ?? p.celular ?? '-'}</td>
-                            <td style="padding: 12px;">${p.correo ?? p.email ?? '-'}</td>
+                            <td style="padding: 12px;">${seguro(p.nombre ?? p.nombreCompleto ?? '-')}</td>
+                            <td style="padding: 12px;">${seguro(p.documento ?? p.numeroDocumento ?? '-')}</td>
+                            <td style="padding: 12px;">${seguro(p.telefono ?? p.celular ?? '-')}</td>
+                            <td style="padding: 12px;">${seguro(p.correo ?? p.email ?? '-')}</td>
+                            <td style="padding: 12px;">
+                                <button type="button" class="btn-editar" data-id="${p.id}">Editar</button>
+                                <button type="button" class="btn-eliminar" data-id="${p.id}">Eliminar</button>
+                            </td>
                         </tr>
                     `).join('');
 
@@ -68,12 +90,84 @@
                                     <th style="padding:12px;">Documento</th>
                                     <th style="padding:12px;">Teléfono</th>
                                     <th style="padding:12px;">Correo</th>
+                                    <th style="padding:12px;">Acciones</th>
                                 </tr>
                             </thead>
                             <tbody>${filas}</tbody>
                         </table>
                     `;
                 }
+
+                const auth = { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' };
+                const form = document.getElementById('formEditarPaciente');
+                const campo = id => document.getElementById(id);
+                const campos = {
+                    edNombre: 'nombre',
+                    edCorreo: 'correo',
+                    edCelular: 'celular',
+                    edFecha: 'fechaNacimiento',
+                    edDireccion: 'direccion',
+                    edGenero: 'genero',
+                };
+                let idEditando = null;
+
+                function mensaje(texto, esError) {
+                    const caja = campo('msgPaciente');
+                    caja.textContent = texto;
+                    caja.style.display = 'block';
+                    caja.style.background = esError ? '#fee2e2' : '#dcfce7';
+                    caja.style.color = esError ? '#991b1b' : '#166534';
+                }
+
+                async function enviar(id, opciones) {
+                    try {
+                        const res = await fetch('/api/admin/pacientes/' + id, { headers: auth, ...opciones });
+                        const data = await res.json().catch(() => ({}));
+                        if (!res.ok) {
+                            mensaje(data.mensaje || 'No se pudo hacer el cambio.', true);
+                            return;
+                        }
+                        mensaje('Cambio guardado.', false);
+                        form.style.display = 'none';
+                        const lista = await fetch('/api/admin/pacientes', { headers: auth });
+                        pacientes = await lista.json();
+                        campo('buscarPacienteAdmin').value = '';
+                        renderizar(pacientes);
+                    } catch (err) {
+                        mensaje('No fue posible conectar con el servidor.', true);
+                    }
+                }
+
+                contenedor.addEventListener('click', e => {
+                    const id = e.target.dataset.id;
+                    if (!id) return;
+                    const paciente = pacientes.find(p => String(p.id) === id);
+
+                    if (e.target.classList.contains('btn-eliminar')) {
+                        if (confirm('¿Seguro que quieres eliminar a ' + paciente.nombre + '?')) {
+                            enviar(id, { method: 'DELETE' });
+                        }
+                        return;
+                    }
+
+                    idEditando = id;
+                    for (const [input, dato] of Object.entries(campos)) {
+                        campo(input).value = paciente[dato];
+                    }
+                    form.style.display = 'flex';
+                });
+
+                form.addEventListener('submit', e => {
+                    e.preventDefault();
+                    const datos = {};
+                    for (const [input, dato] of Object.entries(campos)) {
+                        datos[dato] = campo(input).value.trim();
+                    }
+                    datos.correo = datos.correo.toLowerCase();
+                    enviar(idEditando, { method: 'PUT', body: JSON.stringify(datos) });
+                });
+
+                campo('btnCancelarEdicion').addEventListener('click', () => form.style.display = 'none');
 
                 document.getElementById('buscarPacienteAdmin').addEventListener('input', e => {
                     const q = e.target.value.toLowerCase();
