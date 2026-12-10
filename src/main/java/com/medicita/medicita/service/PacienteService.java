@@ -12,6 +12,7 @@ import com.medicita.medicita.repository.PersonaRepository;
 import com.medicita.medicita.repository.UsuarioRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.medicita.medicita.repository.CitaRepository;
 
 @Service
 public class PacienteService {
@@ -19,13 +20,16 @@ public class PacienteService {
     private final PacienteRepository pacienteRepository;
     private final PersonaRepository personaRepository;
     private final UsuarioRepository usuarioRepository;
+    private final CitaRepository citaRepository;
 
     public PacienteService(PacienteRepository pacienteRepository,
             PersonaRepository personaRepository,
-            UsuarioRepository usuarioRepository) {
+            UsuarioRepository usuarioRepository,
+            CitaRepository citaRepository) {
         this.pacienteRepository = pacienteRepository;
         this.personaRepository = personaRepository;
         this.usuarioRepository = usuarioRepository;
+        this.citaRepository = citaRepository;
     }
 
     @Transactional
@@ -67,5 +71,20 @@ public class PacienteService {
     @Transactional(readOnly = true)
     public java.util.List<com.medicita.medicita.dto.PacienteListadoResponse> listar() {
         return pacienteRepository.listarParaAdmin();
+    }
+
+    @Transactional
+    public void eliminar(Long id) {
+        Paciente paciente = pacienteRepository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Paciente no encontrado"));
+
+        if (!citaRepository.findByPacienteId(id).isEmpty()) {
+            throw new ConflictoException("No se puede eliminar: el paciente tiene citas asociadas");
+        }
+
+        Persona persona = paciente.getPersona();
+        pacienteRepository.delete(paciente);
+        usuarioRepository.deleteAll(usuarioRepository.findByPersonaId(persona.getId()));
+        personaRepository.delete(persona);
     }
 }
