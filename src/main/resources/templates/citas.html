@@ -201,6 +201,7 @@
                         const data = await res.json().catch(() => ({}));
                         if (res.ok) {
                             mostrarMensaje('Cita cancelada correctamente', true);
+                            cerrarReprogramar();
                             await cargarCitas();
                         } else {
                             mostrarMensaje(data.mensaje || 'No se pudo cancelar la cita', false);
