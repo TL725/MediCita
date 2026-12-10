@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -174,5 +175,27 @@ public class CitaService {
 
         cita.setEstado(EstadoCita.CANCELADA);
         return citaRepository.save(cita);
+    }
+
+    @Transactional(readOnly = true)
+    public List<CitaResponse> listarDePaciente(String nombreUsuario) {
+        Usuario usuario = usuarioRepository.findByNombreUsuario(nombreUsuario)
+                .orElseThrow(() -> new AccesoDenegadoException("Usuario no válido"));
+
+        Paciente paciente = pacienteRepository
+                .findByPersonaId(usuario.getPersona().getId())
+                .orElseThrow(() -> new AccesoDenegadoException("No eres un paciente"));
+
+        return citaRepository.findByPacienteId(paciente.getId()).stream()
+                .map(cita -> new CitaResponse(
+                        cita.getId(),
+                        cita.getFecha(),
+                        cita.getHora(),
+                        cita.getMotivo(),
+                        cita.getEstado().name(),
+                        cita.getMedico().getId(),
+                        cita.getMedico().getPersona().getNombre(),
+                        cita.getMedico().getEspecialidad().getNombre()))
+                .toList();
     }
 }
