@@ -33,6 +33,14 @@
         <!-- Mensajes de éxito o error -->
         <div id="msgCita" style="display:none; margin-top:20px; padding:10px; border-radius:8px;"></div>
 
+        <!-- Formulario para reprogramar (escondido hasta pulsar "Reprogramar") -->
+        <form id="formReprogramar" style="display:none; margin-top:20px; flex-wrap:wrap; gap:10px; align-items:flex-end;">
+            <label>Nueva fecha <input id="repFecha" type="date" required style="padding:10px;"></label>
+            <label>Nueva hora <input id="repHora" type="time" required style="padding:10px;"></label>
+            <button type="submit" style="padding:10px 16px; cursor:pointer;">Guardar</button>
+            <button type="button" id="btnCerrarReprogramar" style="padding:10px 16px; cursor:pointer;">Cerrar</button>
+        </form>
+
         <!-- Espacio de citas (queda vacío cuando no hay citas asignadas) -->
         <section class="panel-citas-vacio">
             <div id="contenedorCitas"></div>
@@ -95,7 +103,11 @@
 
                         // Solo las citas pendientes se pueden cancelar
                         const acciones = estadoRaw === 'PENDIENTE'
-                            ? `<button type="button" class="btn-cancelar-cita" data-id="${cita.id}"
+                            ? `<button type="button" class="btn-reprogramar-cita" data-id="${cita.id}"
+                                       style="background: #e0f2fe; color: #0369a1; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; margin-right: 6px;">
+                                   Reprogramar
+                               </button>
+                               <button type="button" class="btn-cancelar-cita" data-id="${cita.id}"
                                        style="background: #fee2e2; color: #991b1b; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
                                    Cancelar
                                </button>`
@@ -180,12 +192,59 @@
                     }
                 }
 
-                contenedor.addEventListener('click', (e) => {
-                    if (!e.target.classList.contains('btn-cancelar-cita')) return;
-                    const id = e.target.dataset.id;
-                    if (confirm('¿Seguro que quieres cancelar esta cita?')) {
-                        cancelar(id);
+                // Reprogramar una cita: PUT /api/citas/{id} con la nueva fecha y hora
+                const form = document.getElementById('formReprogramar');
+                let idReprogramando = null;
+
+                async function reprogramar(id, fecha, hora) {
+                    try {
+                        const res = await fetch('/api/citas/' + id, {
+                            method: 'PUT',
+                            headers: { ...auth, 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ fecha: fecha, hora: hora })
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (!res.ok) {
+                            mensaje(data.mensaje || 'No se pudo reprogramar la cita.', true);
+                            return;
+                        }
+                        mensaje('Cita reprogramada.', false);
+                        form.style.display = 'none';
+                        await cargar();
+                    } catch (e) {
+                        mensaje('No fue posible conectar con el servidor.', true);
                     }
+                }
+
+                contenedor.addEventListener('click', (e) => {
+                    const id = e.target.dataset.id;
+                    if (!id) return;
+
+                    if (e.target.classList.contains('btn-cancelar-cita')) {
+                        if (confirm('¿Seguro que quieres cancelar esta cita?')) {
+                            cancelar(id);
+                        }
+                        return;
+                    }
+
+                    if (e.target.classList.contains('btn-reprogramar-cita')) {
+                        idReprogramando = id;
+                        form.reset();
+                        form.style.display = 'flex';
+                    }
+                });
+
+                form.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    reprogramar(
+                        idReprogramando,
+                        document.getElementById('repFecha').value,
+                        document.getElementById('repHora').value
+                    );
+                });
+
+                document.getElementById('btnCerrarReprogramar').addEventListener('click', () => {
+                    form.style.display = 'none';
                 });
 
                 await cargar();
