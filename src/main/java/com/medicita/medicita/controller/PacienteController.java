@@ -16,6 +16,11 @@ public class PacienteController {
         this.service = service;
     }
 
+    @GetMapping
+    public java.util.List<com.medicita.medicita.dto.PacienteListadoResponse> listar() {
+        return service.listar();
+    }
+
     @PutMapping("/{id}")
     public PacienteResponse editar(@PathVariable Long id,
             @Valid @RequestBody PacienteEditarRequest request) {
