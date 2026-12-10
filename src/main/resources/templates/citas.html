@@ -35,6 +35,21 @@
 
         <!-- Listado de citas asignadas -->
         <section style="margin-top: 30px; background: #fff; padding: 25px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); min-height: 220px;">
+
+            <!-- Mensaje de resultado -->
+            <div id="mensajeCitas" style="display: none; padding: 10px 14px; border-radius: 8px; margin-bottom: 15px; font-size: 0.95rem;"></div>
+
+            <!-- Formulario para reprogramar -->
+            <div id="formReprogramar" style="display: none; background: #f8f9fa; border: 1px solid #eee; border-radius: 10px; padding: 15px; margin-bottom: 20px;">
+                <h4 style="margin: 0 0 10px 0;">Reprogramar cita</h4>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                    <input type="date" id="nuevaFecha" style="padding: 8px; border: 1px solid #ccc; border-radius: 6px;">
+                    <input type="time" id="nuevaHora" style="padding: 8px; border: 1px solid #ccc; border-radius: 6px;">
+                    <button type="button" id="btnGuardarRepro" style="background: #0369a1; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer;">Guardar</button>
+                    <button type="button" id="btnCerrarRepro" style="background: #e5e7eb; color: #111; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer;">Cerrar</button>
+                </div>
+            </div>
+
             <div id="contenedorCitasAdmin"></div>
         </section>
 
@@ -50,7 +65,25 @@
                 }
 
                 const contenedor = document.getElementById('contenedorCitasAdmin');
+                const mensaje = document.getElementById('mensajeCitas');
+                const formRepro = document.getElementById('formReprogramar');
+                const inputFecha = document.getElementById('nuevaFecha');
+                const inputHora = document.getElementById('nuevaHora');
                 let todasLasCitas = [];
+                let citaEnEdicion = null;
+
+                function seguro(valor) {
+                    const div = document.createElement('div');
+                    div.textContent = valor ?? '';
+                    return div.innerHTML;
+                }
+
+                function mostrarMensaje(texto, esExito) {
+                    mensaje.textContent = texto;
+                    mensaje.style.display = 'block';
+                    mensaje.style.background = esExito ? '#dcfce7' : '#fee2e2';
+                    mensaje.style.color = esExito ? '#166534' : '#991b1b';
+                }
 
                 function pintarTabla(lista) {
                     if (!Array.isArray(lista) || lista.length === 0) {
@@ -60,27 +93,38 @@
 
                     let filas = '';
                     lista.forEach((cita) => {
-                        const paciente = cita.paciente ?? cita.nombrePaciente ?? 'Paciente';
-                        const especialista = cita.especialista ?? cita.nombreEspecialista ?? 'Especialista';
+                        const paciente = cita.nombrePaciente ?? cita.paciente ?? 'Paciente';
+                        const especialista = cita.nombreMedico ?? cita.especialista ?? cita.nombreEspecialista ?? 'Especialista';
                         const especialidad = cita.especialidad ?? cita.nombreEspecialidad ?? '-';
                         const fecha = cita.fecha ?? '-';
                         const hora = cita.hora ?? '-';
                         const motivo = cita.motivo ?? '-';
-                        const estado = cita.estado ?? 'Pendiente';
+                        const estado = cita.estado ?? 'PENDIENTE';
+
+                        let acciones = '-';
+                        if (estado === 'PENDIENTE') {
+                            acciones = `
+                                <button type="button" data-accion="reprogramar" data-id="${seguro(cita.id)}"
+                                    style="background: #0369a1; color: #fff; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; margin-right: 5px;">Reprogramar</button>
+                                <button type="button" data-accion="cancelar" data-id="${seguro(cita.id)}"
+                                    style="background: #dc2626; color: #fff; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer;">Cancelar</button>
+                            `;
+                        }
 
                         filas += `
                             <tr style="border-bottom: 1px solid #eee;">
-                                <td style="padding: 12px;">${paciente}</td>
-                                <td style="padding: 12px;">${especialista}</td>
-                                <td style="padding: 12px;">${especialidad}</td>
-                                <td style="padding: 12px;">${fecha}</td>
-                                <td style="padding: 12px;">${hora}</td>
-                                <td style="padding: 12px;">${motivo}</td>
+                                <td style="padding: 12px;">${seguro(paciente)}</td>
+                                <td style="padding: 12px;">${seguro(especialista)}</td>
+                                <td style="padding: 12px;">${seguro(especialidad)}</td>
+                                <td style="padding: 12px;">${seguro(fecha)}</td>
+                                <td style="padding: 12px;">${seguro(hora)}</td>
+                                <td style="padding: 12px;">${seguro(motivo)}</td>
                                 <td style="padding: 12px;">
                                     <span style="background: #e0f2fe; color: #0369a1; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem;">
-                                        ${estado}
+                                        ${seguro(estado)}
                                     </span>
                                 </td>
+                                <td style="padding: 12px;">${acciones}</td>
                             </tr>
                         `;
                     });
@@ -96,6 +140,7 @@
                                     <th style="padding: 12px;">Hora</th>
                                     <th style="padding: 12px;">Motivo</th>
                                     <th style="padding: 12px;">Estado</th>
+                                    <th style="padding: 12px;">Acciones</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -105,37 +150,132 @@
                     `;
                 }
 
-                document.getElementById('filtroCitas').addEventListener('input', function (e) {
-                    const texto = e.target.value.toLowerCase();
+                async function cargarCitas() {
+                    try {
+                        const res = await fetch('/api/admin/citas', {
+                            method: 'GET',
+                            headers: {
+                                'Authorization': 'Bearer ' + token,
+                                'Accept': 'application/json'
+                            }
+                        });
+
+                        if (res.status === 401 || res.status === 403) {
+                            window.location.href = '/login';
+                            return;
+                        }
+
+                        if (!res.ok) {
+                            todasLasCitas = [];
+                            pintarTabla([]);
+                            return;
+                        }
+
+                        const data = await res.json();
+                        todasLasCitas = Array.isArray(data) ? data : [];
+                        aplicarFiltro();
+                    } catch (e) {
+                        todasLasCitas = [];
+                        pintarTabla([]);
+                    }
+                }
+
+                function aplicarFiltro() {
+                    const texto = document.getElementById('filtroCitas').value.toLowerCase();
                     const filtradas = todasLasCitas.filter((c) => JSON.stringify(c).toLowerCase().includes(texto));
                     pintarTabla(filtradas);
+                }
+
+                async function cancelarCita(id) {
+                    if (!confirm('¿Seguro que deseas cancelar esta cita?')) {
+                        return;
+                    }
+                    try {
+                        const res = await fetch('/api/citas/' + id + '/cancelar', {
+                            method: 'PATCH',
+                            headers: {
+                                'Authorization': 'Bearer ' + token,
+                                'Accept': 'application/json'
+                            }
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (res.ok) {
+                            mostrarMensaje('Cita cancelada correctamente', true);
+                            await cargarCitas();
+                        } else {
+                            mostrarMensaje(data.mensaje || 'No se pudo cancelar la cita', false);
+                        }
+                    } catch (e) {
+                        mostrarMensaje('Error de conexión', false);
+                    }
+                }
+
+                function abrirReprogramar(id) {
+                    const cita = todasLasCitas.find((c) => String(c.id) === String(id));
+                    if (!cita) {
+                        return;
+                    }
+                    citaEnEdicion = cita.id;
+                    inputFecha.value = cita.fecha ?? '';
+                    inputHora.value = cita.hora ? String(cita.hora).slice(0, 5) : '';
+                    formRepro.style.display = 'block';
+                    formRepro.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+
+                function cerrarReprogramar() {
+                    citaEnEdicion = null;
+                    formRepro.style.display = 'none';
+                }
+
+                async function guardarReprogramacion() {
+                    if (citaEnEdicion === null) {
+                        return;
+                    }
+                    if (!inputFecha.value || !inputHora.value) {
+                        mostrarMensaje('Debes elegir fecha y hora', false);
+                        return;
+                    }
+                    try {
+                        const res = await fetch('/api/citas/' + citaEnEdicion, {
+                            method: 'PUT',
+                            headers: {
+                                'Authorization': 'Bearer ' + token,
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json'
+                            },
+                            body: JSON.stringify({ fecha: inputFecha.value, hora: inputHora.value })
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (res.ok) {
+                            mostrarMensaje('Cita reprogramada correctamente', true);
+                            cerrarReprogramar();
+                            await cargarCitas();
+                        } else {
+                            mostrarMensaje(data.mensaje || 'No se pudo reprogramar la cita', false);
+                        }
+                    } catch (e) {
+                        mostrarMensaje('Error de conexión', false);
+                    }
+                }
+
+                contenedor.addEventListener('click', function (e) {
+                    const boton = e.target.closest('button[data-accion]');
+                    if (!boton) {
+                        return;
+                    }
+                    const id = boton.dataset.id;
+                    if (boton.dataset.accion === 'cancelar') {
+                        cancelarCita(id);
+                    } else if (boton.dataset.accion === 'reprogramar') {
+                        abrirReprogramar(id);
+                    }
                 });
 
-                try {
-                    const res = await fetch('/api/admin/citas', {
-                        method: 'GET',
-                        headers: {
-                            'Authorization': 'Bearer ' + token,
-                            'Accept': 'application/json'
-                        }
-                    });
+                document.getElementById('btnGuardarRepro').addEventListener('click', guardarReprogramacion);
+                document.getElementById('btnCerrarRepro').addEventListener('click', cerrarReprogramar);
+                document.getElementById('filtroCitas').addEventListener('input', aplicarFiltro);
 
-                    if (res.status === 401 || res.status === 403) {
-                        window.location.href = '/login';
-                        return;
-                    }
-
-                    if (!res.ok) {
-                        pintarTabla([]);
-                        return;
-                    }
-
-                    const data = await res.json();
-                    todasLasCitas = Array.isArray(data) ? data : [];
-                    pintarTabla(todasLasCitas);
-                } catch (e) {
-                    pintarTabla([]);
-                }
+                await cargarCitas();
             })();
         </script>
     </th:block>
