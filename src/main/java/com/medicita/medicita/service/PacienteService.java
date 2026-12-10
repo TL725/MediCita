@@ -63,4 +63,9 @@ public class PacienteService {
         return new PacienteResponse(paciente.getId(), persona.getNombre(),
                 persona.getCorreo(), nombreUsuario);
     }
+
+    @Transactional(readOnly = true)
+    public java.util.List<com.medicita.medicita.dto.PacienteListadoResponse> listar() {
+        return pacienteRepository.listarParaAdmin();
+    }
 }
