@@ -29,4 +29,15 @@ public class EspecialidadController {
     public List<Especialidad> listar() {
         return service.listar();
     }
+
+    @PutMapping("/{id}")
+    public Especialidad editar(@PathVariable Long id, @Valid @RequestBody EspecialidadRequest request) {
+        return service.editar(id, request.nombre());
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void eliminar(@PathVariable Long id) {
+        service.eliminar(id);
+    }
 }

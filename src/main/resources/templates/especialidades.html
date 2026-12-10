@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/app :: plantilla(~{::#css}, ~{::#content}, ~{::#js})}">
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layouts/app :: plantilla(~{::#css}, ~{::#content}, ~{::#js})}">
+
 <head>
     <th:block id="css">
         <link rel="stylesheet" th:href="@{/css/dashboard.css}">
     </th:block>
 </head>
+
 <body>
 
     <th:block id="content">
@@ -29,17 +30,22 @@
             </div>
         </header>
 
-        <section style="margin-top: 30px; background: #fff; padding: 25px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); max-width: 650px;">
-            <div id="msgEspecialidad" style="display:none; margin-bottom:14px; padding:10px 14px; border-radius:8px; font-size:14px;"></div>
+        <section
+            style="margin-top: 30px; background: #fff; padding: 25px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); max-width: 650px;">
+            <div id="msgEspecialidad"
+                style="display:none; margin-bottom:14px; padding:10px 14px; border-radius:8px; font-size:14px;"></div>
             <form id="formEspecialidad" style="display:flex; gap:12px;">
-                <input type="text" id="nombreEspecialidad" name="nombre" placeholder="Nueva especialidad médica..." required style="flex:1; padding:10px 12px; border:1px solid #ddd; border-radius:8px;">
-                <button type="submit" style="background:#2563ff; color:white; border:none; padding:10px 22px; border-radius:10px; cursor:pointer;">
+                <input type="text" id="nombreEspecialidad" name="nombre" placeholder="Nueva especialidad médica..."
+                    required style="flex:1; padding:10px 12px; border:1px solid #ddd; border-radius:8px;">
+                <button type="submit"
+                    style="background:#2563ff; color:white; border:none; padding:10px 22px; border-radius:10px; cursor:pointer;">
                     Agregar
                 </button>
             </form>
         </section>
 
-        <section style="margin-top: 25px; background: #fff; padding: 25px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); min-height: 180px;">
+        <section
+            style="margin-top: 25px; background: #fff; padding: 25px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); min-height: 180px;">
             <div id="tablaEspecialidadesAdmin"></div>
         </section>
     </th:block>
@@ -73,6 +79,10 @@
                         <tr style="border-bottom: 1px solid #eee;">
                             <td style="padding: 12px;">${esp.id ?? '-'}</td>
                             <td style="padding: 12px;">${esp.nombre ?? esp.nombreEspecialidad ?? esp.nombre_especialidad ?? '-'}</td>
+                            <td style="padding: 12px;">
+                            <button type="button" class="btn-editar" data-id="${esp.id}">Editar</button>
+                            <button type="button" class="btn-eliminar" data-id="${esp.id}">Eliminar</button>
+                            </td>
                         </tr>
                     `).join('');
 
@@ -82,6 +92,7 @@
                                 <tr style="border-bottom:2px solid #eee; background:#f8f9fa;">
                                     <th style="padding:12px;">ID</th>
                                     <th style="padding:12px;">Especialidad</th>
+                                    <th style="padding:12px;">Acciones</th>
                                 </tr>
                             </thead>
                             <tbody>${filas}</tbody>
@@ -103,8 +114,38 @@
                             especialidades = Array.isArray(data) ? data : [];
                             renderizar(especialidades);
                         }
-                    } catch (e) {}
+                    } catch (e) { }
                 }
+
+                contenedor.addEventListener('click', async e => {
+                    const id = e.target.dataset.id;
+                    if (!id) return;
+                    const opciones = { headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' } };
+
+                    if (e.target.classList.contains('btn-editar')) {
+                        const actual = especialidades.find(x => String(x.id) === id);
+                        const nombre = prompt('Nuevo nombre:', actual.nombre);
+                        if (nombre === null) return;
+                        opciones.method = 'PUT';
+                        opciones.body = JSON.stringify({ nombre: nombre.trim() });
+                    } else {
+                        if (!confirm('¿Seguro que quieres eliminar?')) return;
+                        opciones.method = 'DELETE';
+                    }
+
+                    try {
+                        const res = await fetch('/api/admin/especialidades/' + id, opciones);
+                        const data = await res.json().catch(() => ({}));
+                        if (res.ok) {
+                            mostrarMsg('Cambio guardado.', false);
+                            cargarEspecialidades();
+                        } else {
+                            mostrarMsg(data.mensaje || 'No se pudo hacer el cambio.', true);
+                        }
+                    } catch (err) {
+                        mostrarMsg('No fue posible conectar con el servidor.', true);
+                    }
+                });
 
                 document.getElementById('buscarEspecialidadAdmin').addEventListener('input', e => {
                     const q = e.target.value.toLowerCase();
@@ -143,4 +184,5 @@
     </th:block>
 
 </body>
+
 </html>
