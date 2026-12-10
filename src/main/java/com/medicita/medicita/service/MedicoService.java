@@ -101,7 +101,7 @@ public class MedicoService {
         medico = medicoRepository.save(medico);
 
         return new MedicoResponse(medico.getId(), persona.getNombre(), persona.getCorreo(),
-                usuario.getNombreUsuario(), medico.getTarjetaProfesional(), especialidad.getNombre());
+                usuario.getNombreUsuario(), medico.getTarjetaProfesional(), especialidad.getNombre(), persona.getCelular());
     }
 
     @Transactional(readOnly = true)
@@ -131,7 +131,7 @@ public class MedicoService {
         medico = medicoRepository.save(medico);
 
         return new MedicoResponse(medico.getId(), persona.getNombre(), persona.getCorreo(),
-                null, medico.getTarjetaProfesional(), especialidad.getNombre());
+                null, medico.getTarjetaProfesional(), especialidad.getNombre(), persona.getCelular());
     }
 
     @Transactional
