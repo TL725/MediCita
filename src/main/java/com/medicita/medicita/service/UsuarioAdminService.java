@@ -12,6 +12,8 @@ import com.medicita.medicita.exception.ConflictoException;
 import com.medicita.medicita.exception.RecursoNoEncontradoException;
 import com.medicita.medicita.exception.SolicitudInvalidaException;
 import com.medicita.medicita.repository.UsuarioRepository;
+import com.medicita.medicita.repository.CitaRepository;
+import com.medicita.medicita.repository.PacienteRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -19,6 +21,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class UsuarioAdminService {
 
+    private final PacienteRepository pacienteRepository;
+    private final CitaRepository citaRepository;
     private final UsuarioRepository usuarioRepository;
 
     @Transactional(readOnly = true)
@@ -52,6 +56,13 @@ public class UsuarioAdminService {
 
         if (usuario.getNombreUsuario().equals(nombreUsuarioActual)) {
             throw new ConflictoException("No puedes eliminar tu propia cuenta");
+        }
+
+        boolean tieneCitas = pacienteRepository.findByPersonaId(usuario.getPersona().getId())
+            .map(p -> !citaRepository.findByPacienteId(p.getId()).isEmpty())
+            .orElse(false);
+        if (tieneCitas) {
+            throw new ConflictoException("No se puede eliminar: el paciente tiene citas registradas");
         }
 
         usuarioRepository.delete(usuario);
