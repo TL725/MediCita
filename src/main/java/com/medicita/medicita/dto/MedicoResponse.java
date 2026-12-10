@@ -6,5 +6,6 @@ public record MedicoResponse(
         String correo,
         String nombreUsuario,
         String tarjetaProfesional,
-        String especialidad) {
+        String especialidad,
+        String celular) {
 }
