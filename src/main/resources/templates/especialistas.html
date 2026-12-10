@@ -81,7 +81,7 @@
                 });
 
                 try {
-                    const res = await fetch('/api/admin/especialistas', {
+                    const res = await fetch('/api/admin/medicos', {
                         headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' }
                     });
                     if (res.status === 401 || res.status === 403) {
